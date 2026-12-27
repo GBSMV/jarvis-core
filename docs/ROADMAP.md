@@ -19,7 +19,8 @@ O roadmap descreve o estado das etapas e as próximas intenções. Cada etapa te
 - [x] Melhorar a recuperação lexical sem adicionar dependências pesadas.
 - [x] Manter gravação explícita; nenhuma sugestão é salva automaticamente.
 - [x] Documentar comandos, API e migração.
-- [ ] Executar a suíte de testes no CI e validar a migração no banco do A30.
+- [x] Executar a suíte completa no CI em Python 3.11 e 3.14 (18 testes por versão).
+- [ ] Validar a migração e a operação no banco do Android A30.
 
 Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md).
 
