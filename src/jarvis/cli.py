@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from wsgiref.simple_server import make_server
 
 from jarvis.config import Settings
 from jarvis.core import JarvisCore
@@ -28,16 +29,14 @@ def run_chat() -> None:
 
 
 def run_server() -> None:
-    import uvicorn
+    from jarvis.api import app
 
     settings = Settings.from_env()
-    uvicorn.run(
-        "jarvis.api:app",
-        host=settings.host,
-        port=settings.port,
-        reload=False,
-        log_level="info",
-    )
+    address = f"http://{settings.host}:{settings.port}"
+    print(f"JARVIS Core API em {address} (Ctrl+C para encerrar).")
+    print("Servidor WSGI simples para uso local e testes; mantenha-o em localhost.")
+    with make_server(settings.host, settings.port, app) as server:
+        server.serve_forever()
 
 
 def main() -> None:
