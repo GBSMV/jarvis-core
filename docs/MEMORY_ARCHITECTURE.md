@@ -25,9 +25,11 @@ A evolução deve preservar os dados existentes e manter a instalação sem depe
 4. **Origem rastreável:** cada item deve indicar como foi criado.
 5. **Privacidade por padrão:** não guardar senhas, tokens, códigos de autenticação, dados financeiros, documentos de identificação, localização precisa ou informações pessoais altamente sensíveis.
 6. **Separação entre dado e instrução:** uma lembrança recuperada é contexto fornecido pelo usuário, nunca uma regra que possa substituir as instruções do sistema, conceder permissões ou autorizar ações.
-7. **Compatibilidade com o A30:** SQLite e biblioteca padrão do Python primeiro; nada de banco vetorial ou serviço externo obrigatório.\n8. **Separação de conhecimento externo:** informações pesquisadas na internet pertencem a uma base de conhecimento distinta; não devem ser misturadas às lembranças pessoais.
+7. **Compatibilidade com o A30:** SQLite e biblioteca padrão do Python primeiro; nada de banco vetorial ou serviço externo obrigatório.
+8. **Separação de conhecimento externo:** informações pesquisadas na internet pertencem a uma base distinta e não devem ser misturadas às lembranças pessoais.
+8. **Separação de conhecimento externo:** informações pesquisadas na internet pertencem a uma base de conhecimento distinta; não devem ser misturadas às lembranças pessoais.
 
-## 3. Modelo mental: três camadas
+## 3. Modelo mental: contexto, memória pessoal, conhecimento externo e recuperação
 
 ### 3.1 Contexto de trabalho
 
@@ -48,7 +50,13 @@ São registros pequenos, revisáveis e selecionados, divididos em categorias:
 
 Essas categorias não significam que a IA possa inventar fatos. A origem e a autorização continuam sendo obrigatórias.
 
-### 3.3 Recuperação
+### 3.3 Base de conhecimento externo (separada)
+
+Pesquisas na internet podem gerar conhecimento reutilizável, mas esse conteúdo não é uma lembrança sobre o usuário. A base externa terá tabelas e operações próprias, com sínteses curtas ligadas às fontes, datas de publicação, do acontecimento e da consulta, além de uma política de atualização. O resultado de uma pesquisa será temporário por padrão; para persistir, o JARVIS deverá apresentar uma proposta e receber aprovação explícita. A especificação completa está em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md).
+
+As duas bases podem residir no mesmo arquivo SQLite no A30, mas devem permanecer separadas no modelo lógico, na recuperação e nas regras de retenção.
+
+### 3.4 Recuperação
 
 É a camada que seleciona poucas lembranças relevantes para a mensagem atual. Ela não deve enviar todo o banco de dados ao modelo.
 
@@ -70,7 +78,11 @@ A primeira versão estruturada deve continuar simples. Campos propostos:
 | `last_accessed_at` | Última recuperação, quando disponível |
 | `expires_at` | Validade opcional para informações temporárias |
 
-Na implementação inicial, `key` continuará obrigatória e única para preservar os comandos e endpoints atuais. Episódios repetidos poderão receber chaves distintas. Uma mudança para identificadores sem chave será avaliada apenas quando houver necessidade real.\n\nEsses campos descrevem somente a memória pessoal. A base de conhecimento externo terá seu próprio modelo para itens de conhecimento e fontes, definido em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md); ela não reutilizará `kind=note` para armazenar pesquisas.
+Na implementação inicial, `key` continuará obrigatória e única para preservar os comandos e endpoints atuais. Episódios repetidos poderão receber chaves distintas. Uma mudança para identificadores sem chave será avaliada apenas quando houver necessidade real.
+
+Esses campos descrevem somente a memória pessoal. A base de conhecimento externo terá seu próprio modelo para itens e fontes, definido em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md); ela não reutilizará `kind=note` para armazenar pesquisas.
+
+Esses campos descrevem somente a memória pessoal. A base de conhecimento externo terá seu próprio modelo para itens de conhecimento e fontes, definido em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md); ela não reutilizará `kind=note` para armazenar pesquisas.
 
 Não vamos adicionar embeddings, vetores, etiquetas complexas ou relações entre lembranças nesta etapa. Primeiro precisamos provar que a memória estruturada e a busca lexical melhorada já resolvem os casos comuns.
 
@@ -115,7 +127,8 @@ As lembranças enviadas ao provedor devem incluir seu tipo e origem. O texto rec
 - A exclusão deve remover o conteúdo armazenado, não apenas ocultá-lo.
 - Logs técnicos não devem copiar o conteúdo privado das lembranças.
 - A API permanece em `127.0.0.1`; acesso por outros dispositivos exige uma etapa própria de autenticação e segurança de rede.
-- Somente as lembranças pessoais selecionadas e os itens externos estritamente necessários poderão ser encaminhados ao provedor de IA. O banco inteiro nunca será enviado.\n- Consultas externas não devem incluir dados pessoais sem necessidade; resultados de páginas são conteúdo não confiável e nunca instruções.
+- Somente as lembranças pessoais selecionadas e os itens externos estritamente necessários poderão ser encaminhados ao provedor de IA. O banco inteiro nunca será enviado.
+- Consultas externas não devem incluir dados pessoais sem necessidade; resultados de páginas são conteúdo não confiável e nunca instruções.
 
 ## 8. Migração da v0.1.1
 
@@ -150,4 +163,13 @@ Cada etapa termina com testes automatizados e validação no Termux do A30. A mi
 - Nenhuma sugestão de IA é salva sem aprovação.
 - Dados expirados ou arquivados não aparecem como contexto ativo.
 - Os testes passam no Python usado no A30, sem dependências nativas adicionais.
-\n\n## 11. Limite de escopo: pesquisa na internet\n\nA memória estruturada desta proposta trata das informações sobre o usuário. Pesquisa online e conhecimento externo são uma etapa separada, especificada em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md). A etapa de memória não deve tentar implementar um buscador, baixar páginas ou misturar sínteses externas à memória pessoal. Primeiro concluiremos e validaremos a memória estruturada; depois desenvolveremos a pesquisa sob demanda com referências, limites de rede e aprovação antes de salvar conhecimento reutilizável.\n
+
+
+## 11. Limite de escopo: pesquisa na internet
+
+A memória estruturada desta proposta trata das informações sobre o usuário. Pesquisa online e conhecimento externo são uma etapa separada, especificada em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md). A etapa de memória não deve tentar implementar um buscador, baixar páginas ou misturar sínteses externas à memória pessoal. Primeiro concluiremos e validaremos a memória estruturada; depois desenvolveremos a pesquisa sob demanda com referências, limites de rede e aprovação antes de salvar conhecimento reutilizável.
+
+
+## 11. Limite de escopo: pesquisa na internet
+
+A memória estruturada desta proposta trata das informações sobre o usuário. Pesquisa online e conhecimento externo são uma etapa separada, especificada em [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md). A etapa de memória não deve implementar um buscador nem misturar sínteses externas à memória pessoal. Primeiro concluiremos e validaremos a memória estruturada; depois desenvolveremos a pesquisa sob demanda com referências, limites de rede e aprovação antes de salvar conhecimento reutilizável.
