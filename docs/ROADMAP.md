@@ -11,20 +11,22 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 - [x] Interface independente para provedores.
 - [x] Testes automatizados básicos.
 
-## v0.2 — Conversa com modelo real
+## v0.2 — Memória estruturada
+
+- Ampliar o modelo SQLite com tipos, origem, importância e validade.
+- Migrar os registros existentes sem perda de dados.
+- Permitir consulta, correção, exportação e exclusão.
+- Melhorar a recuperação lexical sem adicionar dependências pesadas.
+- Manter gravação explícita; sugestões futuras exigirão aprovação.
+- Referência: [arquitetura da memória](MEMORY_ARCHITECTURE.md) (proposta).
+
+## v0.3 — Conversa com modelo real
 
 - Integrar provedor de linguagem atrás do contrato existente.
 - Configurar credenciais por variáveis de ambiente/gerenciador de segredos.
 - Definir limites de custo, tempo, contexto e tratamento de falhas.
 - Incluir histórico com política clara de retenção.
 - Testar qualidade, latência e consumo.
-
-## v0.3 — Memória melhor
-
-- Distinguir fatos, preferências, projetos e eventos.
-- Permitir revisão, correção, exportação e exclusão.
-- Registrar origem e data de cada memória.
-- Melhorar busca apenas quando houver benefício demonstrável.
 
 ## v0.4 — Interface móvel e voz
 
