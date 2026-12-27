@@ -24,7 +24,7 @@ CLI / WSGI HTTP API
 ## Módulos
 
 - **core.py:** recebe mensagens, interpreta comandos explícitos e coordena memória e provedor.
-- **memory.py:** persiste lembranças solicitadas pelo usuário.
+- **memory.py:** persiste lembranças pessoais autorizadas pelo usuário. A futura base de conhecimento externo terá armazenamento separado.
 - **provider.py:** define o contrato de um provedor de linguagem. O MockProvider deixa claro que não há LLM conectado.
 - **api.py:** oferece endpoints HTTP usando WSGI da biblioteca padrão do Python, valida JSON, limita o tamanho do corpo e protege endpoints com chave opcional.
 - **cli.py:** permite executar o núcleo sem interface gráfica e inicia o servidor WSGI local.
@@ -61,7 +61,7 @@ A arquitetura detalhada da próxima etapa está em [MEMORY_ARCHITECTURE.md](MEMO
 - O provedor é simulado e não gera respostas inteligentes.
 - A API não inclui documentação OpenAPI automática nesta versão.
 - O servidor WSGI simples atende uma requisição por vez.
-- A memória é texto simples em SQLite, sem criptografia.
+- A memória pessoal é texto simples em SQLite, sem criptografia.\n- Pesquisa online e base de conhecimento externo ainda não foram implementadas.
 - A busca é textual e básica.
 - Não há histórico completo de conversa, voz, wake word, notificações ou tarefas em segundo plano.
 - A execução no Android A30 ainda precisa ser confirmada no próprio aparelho.
