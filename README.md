@@ -101,6 +101,7 @@ O repositório deve permanecer sem chaves de API e outros segredos. Configure cr
 
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Arquitetura da memória inteligente (proposta)](docs/MEMORY_ARCHITECTURE.md)
+- [Arquitetura de pesquisa e base de conhecimento (proposta)](docs/RESEARCH_ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Histórico de mudanças](CHANGELOG.md)
 
