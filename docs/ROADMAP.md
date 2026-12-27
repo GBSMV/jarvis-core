@@ -1,0 +1,52 @@
+# Roadmap
+
+O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etapa deve terminar com testes e documentação.
+
+## v0.1 — Fundação
+
+- [x] Projeto Python modular.
+- [x] Memória explícita com SQLite.
+- [x] Interface de terminal.
+- [x] API HTTP local.
+- [x] Interface independente para provedores.
+- [x] Testes automatizados básicos.
+
+## v0.2 — Conversa com modelo real
+
+- Integrar provedor de linguagem atrás do contrato existente.
+- Configurar credenciais por variáveis de ambiente/gerenciador de segredos.
+- Definir limites de custo, tempo, contexto e tratamento de falhas.
+- Incluir histórico com política clara de retenção.
+- Testar qualidade, latência e consumo.
+
+## v0.3 — Memória melhor
+
+- Distinguir fatos, preferências, projetos e eventos.
+- Permitir revisão, correção, exportação e exclusão.
+- Registrar origem e data de cada memória.
+- Melhorar busca apenas quando houver benefício demonstrável.
+
+## v0.4 — Interface móvel e voz
+
+- Interface web responsiva.
+- Síntese e reconhecimento de voz.
+- Palavra de ativação local, com indicador claro de microfone.
+- Controles para pausar e desativar captura.
+
+## v0.5 — Proatividade supervisionada
+
+- Agendador com limites e horários silenciosos.
+- Notificações que expliquem por que foram geradas.
+- Preferências de frequência e opção de desligar rotinas.
+- Registro de ações e painel de permissões.
+
+## v1.0 — Integrações controladas
+
+- Ferramentas para serviços/dispositivos escolhidos.
+- Permissões por ferramenta e tipo de ação.
+- Confirmação humana para ações externas, irreversíveis ou sensíveis.
+- Testes de segurança e recuperação.
+
+## Linha de hardware
+
+O A30 pode ser avaliado como servidor leve/orquestrador, mas apenas após medir RAM, armazenamento, temperatura, estabilidade do Android e execução em segundo plano. Modelos grandes não são uma meta realista para o primeiro protótipo nesse aparelho.
