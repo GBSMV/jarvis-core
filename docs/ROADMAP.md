@@ -1,6 +1,6 @@
 # Roadmap
 
-O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etapa deve terminar com testes e documentação.
+O roadmap descreve o estado das etapas e as próximas intenções. Cada etapa termina com testes e documentação; mudanças no dispositivo também exigem validação local.
 
 ## v0.1 — Fundação
 
@@ -13,12 +13,15 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 
 ## v0.2 — Memória estruturada
 
-- Ampliar o modelo SQLite com tipos, origem, importância e validade.
-- Migrar os registros existentes sem perda de dados.
-- Permitir consulta, correção, exportação e exclusão.
-- Melhorar a recuperação lexical sem adicionar dependências pesadas.
-- Manter gravação explícita; sugestões futuras exigirão aprovação.
-- Referência: [arquitetura da memória](MEMORY_ARCHITECTURE.md) (proposta). A memória pessoal permanece separada do futuro conhecimento pesquisado.
+- [x] Ampliar o modelo SQLite com tipos, origem, importância, estado e validade.
+- [x] Migrar registros existentes sem descartar conteúdo ou timestamps.
+- [x] Permitir consulta, correção, arquivamento, restauração, exportação e exclusão.
+- [x] Melhorar a recuperação lexical sem adicionar dependências pesadas.
+- [x] Manter gravação explícita; nenhuma sugestão é salva automaticamente.
+- [x] Documentar comandos, API e migração.
+- [ ] Executar a suíte de testes no CI e validar a migração no banco do A30.
+
+Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md).
 
 ## v0.3 — Conversa com modelo real
 
@@ -35,7 +38,7 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 - Criar base de conhecimento separada da memória pessoal.
 - Salvar sínteses e referências somente após aprovação do usuário.
 - Aplicar limites de rede, proteção contra destinos internos e tratamento de conteúdo malicioso.
-- Referência: [arquitetura de pesquisa e conhecimento](RESEARCH_ARCHITECTURE.md) (proposta).
+- Referência: [arquitetura de pesquisa e conhecimento](RESEARCH_ARCHITECTURE.md) (especificação).
 
 ## v0.5 — Interface móvel e voz
 
