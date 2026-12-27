@@ -1,12 +1,13 @@
-"""Local HTTP API for the JARVIS Core."""
+"""Small, dependency-free WSGI HTTP API for JARVIS Core."""
 
 from __future__ import annotations
 
+import json
 import secrets
 from dataclasses import asdict
-
-from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from http import HTTPStatus
+from urllib.parse import unquote
+from typing import Any, Callable
 
 from jarvis import __version__
 from jarvis.config import Settings
@@ -18,69 +19,181 @@ settings = Settings.from_env()
 memory_store = MemoryStore(settings.db_path)
 jarvis = JarvisCore(memory_store)
 
-app = FastAPI(
-    title="JARVIS Core API",
-    version=__version__,
-    description="Local API for the JARVIS personal assistant prototype.",
-)
+_MAX_BODY_BYTES = 16_384
+_JSON_HEADERS = [
+    ("Content-Type", "application/json; charset=utf-8"),
+    ("Cache-Control", "no-store"),
+]
 
 
-class ChatRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
+def _json_response(
+    start_response: Callable[..., Any],
+    status: HTTPStatus,
+    payload: dict[str, Any],
+    extra_headers: list[tuple[str, str]] | None = None,
+) -> list[bytes]:
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = [*_JSON_HEADERS, ("Content-Length", str(len(body)))]
+    if extra_headers:
+        headers.extend(extra_headers)
+    start_response(f"{status.value} {status.phrase}", headers)
+    return [body]
 
 
-class MemoryRequest(BaseModel):
-    key: str = Field(min_length=1, max_length=100)
-    value: str = Field(min_length=1, max_length=2000)
+def _error(
+    start_response: Callable[..., Any],
+    status: HTTPStatus,
+    detail: str,
+    extra_headers: list[tuple[str, str]] | None = None,
+) -> list[bytes]:
+    return _json_response(start_response, status, {"detail": detail}, extra_headers)
 
 
-def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
+def _read_json(environ: dict[str, Any]) -> dict[str, Any]:
+    raw_length = environ.get("CONTENT_LENGTH", "")
+    try:
+        content_length = int(raw_length or "0")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Invalid Content-Length header.") from exc
+
+    if content_length < 0:
+        raise ValueError("Invalid Content-Length header.")
+    if content_length > _MAX_BODY_BYTES:
+        raise OverflowError("Request body is too large.")
+
+    stream = environ.get("wsgi.input")
+    if stream is None:
+        raise ValueError("Request body is missing.")
+    raw_body = stream.read(content_length)
+    if len(raw_body) != content_length:
+        raise ValueError("Request body is incomplete.")
+
+    try:
+        payload = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Request body must contain valid UTF-8 JSON.") from exc
+
+    if not isinstance(payload, dict):
+        raise ValueError("JSON body must be an object.")
+    return payload
+
+
+def _text_field(payload: dict[str, Any], name: str, maximum: int) -> str:
+    value = payload.get(name)
+    if not isinstance(value, str):
+        raise ValueError(f"'{name}' must be a string.")
+    if not 1 <= len(value) <= maximum:
+        raise ValueError(f"'{name}' must contain between 1 and {maximum} characters.")
+    return value
+
+
+def _authorized(environ: dict[str, Any]) -> bool:
     expected = settings.api_key
     if expected is None:
-        return
-    if x_api_key is None or not secrets.compare_digest(x_api_key, expected):
-        raise HTTPException(status_code=401, detail="Invalid or missing API key.")
+        return True
+    supplied = environ.get("HTTP_X_API_KEY")
+    return isinstance(supplied, str) and secrets.compare_digest(supplied, expected)
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {
-        "status": "ok",
-        "name": "JARVIS Core",
-        "version": __version__,
-        "provider": jarvis.provider.name,
-        "mode": "simulated",
-    }
+def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[bytes]:
+    """WSGI application exposing the local JARVIS API."""
+    method = str(environ.get("REQUEST_METHOD", "GET")).upper()
+    path = str(environ.get("PATH_INFO", "/")) or "/"
 
+    if not (method == "GET" and path == "/health") and not _authorized(environ):
+        return _error(start_response, HTTPStatus.UNAUTHORIZED, "Invalid or missing API key.")
 
-@app.post("/chat", dependencies=[Depends(verify_api_key)])
-def chat(payload: ChatRequest) -> dict[str, object]:
-    result = jarvis.handle_message(payload.message)
-    return {
-        "response": result.response,
-        "action": result.action,
-        "provider": result.provider,
-        "memories": [asdict(item) for item in result.memories],
-    }
+    if path == "/health":
+        if method != "GET":
+            return _error(
+                start_response,
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                "Method not allowed.",
+                [("Allow", "GET")],
+            )
+        return _json_response(
+            start_response,
+            HTTPStatus.OK,
+            {
+                "status": "ok",
+                "name": "JARVIS Core",
+                "version": __version__,
+                "provider": jarvis.provider.name,
+                "mode": "simulated",
+            },
+        )
 
+    if path == "/chat":
+        if method != "POST":
+            return _error(
+                start_response,
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                "Method not allowed.",
+                [("Allow", "POST")],
+            )
+        try:
+            payload = _read_json(environ)
+            message = _text_field(payload, "message", 4000)
+        except OverflowError as exc:
+            return _error(start_response, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc))
+        except ValueError as exc:
+            return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
 
-@app.get("/memories", dependencies=[Depends(verify_api_key)])
-def list_memories() -> dict[str, list[dict[str, str]]]:
-    return {"memories": [asdict(item) for item in memory_store.list_recent()]}
+        result = jarvis.handle_message(message)
+        return _json_response(
+            start_response,
+            HTTPStatus.OK,
+            {
+                "response": result.response,
+                "action": result.action,
+                "provider": result.provider,
+                "memories": [asdict(item) for item in result.memories],
+            },
+        )
 
+    if path == "/memories":
+        if method == "GET":
+            return _json_response(
+                start_response,
+                HTTPStatus.OK,
+                {"memories": [asdict(item) for item in memory_store.list_recent()]},
+            )
+        if method == "POST":
+            try:
+                payload = _read_json(environ)
+                key = _text_field(payload, "key", 100)
+                value = _text_field(payload, "value", 2000)
+                item = memory_store.save(key, value)
+            except OverflowError as exc:
+                return _error(start_response, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc))
+            except ValueError as exc:
+                return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
+            return _json_response(
+                start_response,
+                HTTPStatus.OK,
+                {"saved": True, "memory": asdict(item)},
+            )
+        return _error(
+            start_response,
+            HTTPStatus.METHOD_NOT_ALLOWED,
+            "Method not allowed.",
+            [("Allow", "GET, POST")],
+        )
 
-@app.post("/memories", dependencies=[Depends(verify_api_key)])
-def save_memory(payload: MemoryRequest) -> dict[str, object]:
-    try:
-        item = memory_store.save(payload.key, payload.value)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    return {"saved": True, "memory": asdict(item)}
+    memory_prefix = "/memories/"
+    if path.startswith(memory_prefix):
+        if method != "DELETE":
+            return _error(
+                start_response,
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                "Method not allowed.",
+                [("Allow", "DELETE")],
+            )
+        key = unquote(path[len(memory_prefix) :]).strip()
+        if not key:
+            return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
+        if not memory_store.delete(key):
+            return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
+        return _json_response(start_response, HTTPStatus.OK, {"deleted": True})
 
-
-@app.delete("/memories/{key}", dependencies=[Depends(verify_api_key)])
-def delete_memory(key: str) -> dict[str, bool]:
-    deleted = memory_store.delete(key)
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Memory not found.")
-    return {"deleted": True}
+    return _error(start_response, HTTPStatus.NOT_FOUND, "Not found.")
