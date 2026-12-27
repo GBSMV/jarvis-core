@@ -52,16 +52,19 @@ A API usa `127.0.0.1` por padrão. Não use `0.0.0.0` nem encaminhe portas para 
 
 Nenhum comando recebido é executado no sistema operacional. Ferramentas futuras deverão ter permissões individuais, validação de argumentos, logs e confirmação humana.
 
-## Evolução da memória
+## Evolução da memória e pesquisa
 
-A arquitetura detalhada da próxima etapa está em [MEMORY_ARCHITECTURE.md](MEMORY_ARCHITECTURE.md). Ela descreve a proposta de memória estruturada, recuperação e migração; ainda não representa funcionalidades implementadas.
+A proposta [MEMORY_ARCHITECTURE.md](MEMORY_ARCHITECTURE.md) descreve a memória pessoal estruturada, sua recuperação e migração. A proposta [RESEARCH_ARCHITECTURE.md](RESEARCH_ARCHITECTURE.md) descreve pesquisa online sob demanda e uma base de conhecimento externa ligada a fontes. Ambas ainda são documentação de arquitetura, não funcionalidades implementadas.
+
+O fluxo futuro será: interface -> núcleo -> ferramenta de pesquisa -> provedor de busca/leitura -> análise -> resposta com fontes. A persistência de conhecimentos externos ocorrerá em armazenamento separado e somente após aprovação do usuário. O conteúdo obtido na web será tratado como dado não confiável.
 
 ## Limitações
 
 - O provedor é simulado e não gera respostas inteligentes.
 - A API não inclui documentação OpenAPI automática nesta versão.
 - O servidor WSGI simples atende uma requisição por vez.
-- A memória pessoal é texto simples em SQLite, sem criptografia.\n- Pesquisa online e base de conhecimento externo ainda não foram implementadas.
+- A memória pessoal é texto simples em SQLite, sem criptografia.
+- Pesquisa online e base de conhecimento externo ainda não foram implementadas.
 - A busca é textual e básica.
 - Não há histórico completo de conversa, voz, wake word, notificações ou tarefas em segundo plano.
 - A execução no Android A30 ainda precisa ser confirmada no próprio aparelho.
