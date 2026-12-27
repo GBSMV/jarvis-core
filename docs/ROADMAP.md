@@ -18,7 +18,7 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 - Permitir consulta, correção, exportação e exclusão.
 - Melhorar a recuperação lexical sem adicionar dependências pesadas.
 - Manter gravação explícita; sugestões futuras exigirão aprovação.
-- Referência: [arquitetura da memória](MEMORY_ARCHITECTURE.md) (proposta).
+- Referência: [arquitetura da memória](MEMORY_ARCHITECTURE.md) (proposta). A memória pessoal permanece separada do futuro conhecimento pesquisado.
 
 ## v0.3 — Conversa com modelo real
 
@@ -28,14 +28,23 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 - Incluir histórico com política clara de retenção.
 - Testar qualidade, latência e consumo.
 
-## v0.4 — Interface móvel e voz
+## v0.4 — Pesquisa online e conhecimento externo
+
+- Criar adaptadores independentes para busca e leitura limitada de páginas.
+- Responder pesquisas sob demanda com fontes, datas e incertezas explícitas.
+- Criar base de conhecimento separada da memória pessoal.
+- Salvar sínteses e referências somente após aprovação do usuário.
+- Aplicar limites de rede, proteção contra destinos internos e tratamento de conteúdo malicioso.
+- Referência: [arquitetura de pesquisa e conhecimento](RESEARCH_ARCHITECTURE.md) (proposta).
+
+## v0.5 — Interface móvel e voz
 
 - Interface web responsiva.
 - Síntese e reconhecimento de voz.
 - Palavra de ativação local, com indicador claro de microfone.
 - Controles para pausar e desativar captura.
 
-## v0.5 — Proatividade supervisionada
+## v0.6 — Proatividade supervisionada
 
 - Agendador com limites e horários silenciosos.
 - Notificações que expliquem por que foram geradas.
