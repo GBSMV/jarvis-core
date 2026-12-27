@@ -46,13 +46,21 @@ class MemoryStore:
 
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = str(db_path)
-        if self.db_path != ":memory:":
+        self._uri = self.db_path == ":memory:"
+        if self._uri:
+            self._sqlite_path = f"file:jarvis_memory_{id(self)}?mode=memory&cache=shared"
+            self._keeper = sqlite3.connect(self._sqlite_path, uri=True, timeout=5.0)
+        else:
             Path(self.db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
+            self._sqlite_path = self.db_path
+            self._keeper = None
         self._initialize()
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self.db_path, timeout=5.0)
+        connection = sqlite3.connect(
+            self._sqlite_path, timeout=5.0, uri=self._uri
+        )
         connection.row_factory = sqlite3.Row
         try:
             connection.execute("PRAGMA foreign_keys = ON")
@@ -64,6 +72,12 @@ class MemoryStore:
             raise
         finally:
             connection.close()
+
+    def close(self) -> None:
+        """Release the keeper connection used by an in-memory database."""
+        if self._keeper is not None:
+            self._keeper.close()
+            self._keeper = None
 
     def _initialize(self) -> None:
         """Create the current schema or migrate the v0.1 table in place."""
