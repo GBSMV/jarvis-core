@@ -52,6 +52,10 @@ A API usa `127.0.0.1` por padrão. Não use `0.0.0.0` nem encaminhe portas para 
 
 Nenhum comando recebido é executado no sistema operacional. Ferramentas futuras deverão ter permissões individuais, validação de argumentos, logs e confirmação humana.
 
+## Evolução da memória
+
+A arquitetura detalhada da próxima etapa está em [MEMORY_ARCHITECTURE.md](MEMORY_ARCHITECTURE.md). Ela descreve a proposta de memória estruturada, recuperação e migração; ainda não representa funcionalidades implementadas.
+
 ## Limitações
 
 - O provedor é simulado e não gera respostas inteligentes.
