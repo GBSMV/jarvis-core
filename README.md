@@ -86,7 +86,7 @@ docs/             arquitetura e roadmap
 
 1. **Modularidade:** memória, inteligência, interface e ferramentas ficam separadas.
 2. **Provedor substituível:** o núcleo não depende de uma empresa específica de IA.
-3. **Memória controlada:** a v0.1 só grava informações quando o usuário pede.
+3. **Memória controlada:** a v0.1 só grava informações quando o usuário pede; pesquisas futuras terão base separada e gravação mediante aprovação.
 4. **Autonomia gradual:** ações externas só entram após permissões, logs e testes.
 5. **Segurança por padrão:** API em localhost; sem execução arbitrária de comandos; sem segredos no Git.
 6. **Compatibilidade:** o núcleo inicial evita dependências nativas externas para facilitar a execução em Android/Termux.
