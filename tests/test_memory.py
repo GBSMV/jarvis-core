@@ -158,3 +158,11 @@ def test_delete_and_reject_invalid_memory_fields(tmp_path):
         store.save("bad_importance", "value", importance=6)
     with pytest.raises(ValueError, match="timezone"):
         store.save("bad_expiry", "value", expires_at="2030-01-01T00:00:00")
+
+
+def test_in_memory_database_survives_between_operations():
+    store = MemoryStore(":memory:")
+    saved = store.save("session", "in-memory SQLite works")
+    assert store.get("session").value == saved.value
+    assert store.search("SQLite")[0].key == "session"
+    store.close()
