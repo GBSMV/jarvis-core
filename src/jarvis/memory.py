@@ -82,6 +82,8 @@ class MemoryStore:
     def _initialize(self) -> None:
         """Create the current schema or migrate the v0.1 table in place."""
         with self._connection() as connection:
+            # Make table creation, ALTERs, indexes and user_version one atomic change.
+            connection.execute("BEGIN IMMEDIATE")
             version = int(connection.execute("PRAGMA user_version").fetchone()[0])
             if version > SCHEMA_VERSION:
                 raise RuntimeError(
