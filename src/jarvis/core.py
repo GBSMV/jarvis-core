@@ -99,6 +99,8 @@ class JarvisCore:
             payload = text[len("/recall") :].strip()
             try:
                 payload, options = _memory_options(payload)
+                if set(options) - {"kind"}:
+                    raise ValueError("Use only --kind when filtering a memory search.")
                 kind = options.get("kind")
                 if kind is not None and not isinstance(kind, str):
                     raise ValueError("Invalid memory kind.")
@@ -122,7 +124,7 @@ class JarvisCore:
             payload = re.sub(r"(?:^|\s)--all(?=\s|$)", " ", payload).strip()
             try:
                 payload, options = _memory_options(payload)
-                if payload:
+                if payload or set(options) - {"kind"}:
                     return ChatResult(
                         "Uso: /memories [--all] [--kind tipo].",
                         action="error",
