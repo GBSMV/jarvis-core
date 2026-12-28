@@ -1,6 +1,6 @@
 # Roadmap
 
-O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etapa deve terminar com testes e documentação.
+O roadmap descreve o estado das etapas e as próximas intenções. Cada etapa termina com testes e documentação; mudanças no dispositivo também exigem validação local.
 
 ## v0.1 — Fundação
 
@@ -11,7 +11,20 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 - [x] Interface independente para provedores.
 - [x] Testes automatizados básicos.
 
-## v0.2 — Conversa com modelo real
+## v0.2 — Memória estruturada
+
+- [x] Ampliar o modelo SQLite com tipos, origem, importância, estado e validade.
+- [x] Migrar registros existentes sem descartar conteúdo ou timestamps.
+- [x] Permitir consulta, correção, arquivamento, restauração, exportação e exclusão.
+- [x] Melhorar a recuperação lexical sem adicionar dependências pesadas.
+- [x] Manter gravação explícita; nenhuma sugestão é salva automaticamente.
+- [x] Documentar comandos, API e migração.
+- [x] Executar a suíte completa no CI em Python 3.11 e 3.14 (18 testes por versão).
+- [ ] Validar a migração e a operação no banco do Android A30.
+
+Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md).
+
+## v0.3 — Conversa com modelo real
 
 - Integrar provedor de linguagem atrás do contrato existente.
 - Configurar credenciais por variáveis de ambiente/gerenciador de segredos.
@@ -19,21 +32,23 @@ O roadmap descreve intenções, não funcionalidades já disponíveis. Cada etap
 - Incluir histórico com política clara de retenção.
 - Testar qualidade, latência e consumo.
 
-## v0.3 — Memória melhor
+## v0.4 — Pesquisa online e conhecimento externo
 
-- Distinguir fatos, preferências, projetos e eventos.
-- Permitir revisão, correção, exportação e exclusão.
-- Registrar origem e data de cada memória.
-- Melhorar busca apenas quando houver benefício demonstrável.
+- Criar adaptadores independentes para busca e leitura limitada de páginas.
+- Responder pesquisas sob demanda com fontes, datas e incertezas explícitas.
+- Criar base de conhecimento separada da memória pessoal.
+- Salvar sínteses e referências somente após aprovação do usuário.
+- Aplicar limites de rede, proteção contra destinos internos e tratamento de conteúdo malicioso.
+- Referência: [arquitetura de pesquisa e conhecimento](RESEARCH_ARCHITECTURE.md) (especificação).
 
-## v0.4 — Interface móvel e voz
+## v0.5 — Interface móvel e voz
 
 - Interface web responsiva.
 - Síntese e reconhecimento de voz.
 - Palavra de ativação local, com indicador claro de microfone.
 - Controles para pausar e desativar captura.
 
-## v0.5 — Proatividade supervisionada
+## v0.6 — Proatividade supervisionada
 
 - Agendador com limites e horários silenciosos.
 - Notificações que expliquem por que foram geradas.

@@ -4,7 +4,14 @@ from io import BytesIO
 from wsgiref.util import setup_testing_defaults
 
 
-def call_api(api_module, method, path, payload=None, api_key=None):
+def call_api(
+    api_module,
+    method,
+    path,
+    payload=None,
+    api_key=None,
+    query_string="",
+):
     body = b"" if payload is None else json.dumps(payload).encode("utf-8")
     environ = {}
     setup_testing_defaults(environ)
@@ -12,6 +19,7 @@ def call_api(api_module, method, path, payload=None, api_key=None):
         {
             "REQUEST_METHOD": method,
             "PATH_INFO": path,
+            "QUERY_STRING": query_string,
             "CONTENT_LENGTH": str(len(body)),
             "CONTENT_TYPE": "application/json",
             "wsgi.input": BytesIO(body),
@@ -41,19 +49,53 @@ def test_api_health_memory_and_chat(tmp_path, monkeypatch):
     status, health = call_api(api_module, "GET", "/health")
     assert status == 200
     assert health["mode"] == "simulated"
+    assert health["version"] == "0.2.0"
 
     status, saved = call_api(
         api_module,
         "POST",
         "/memories",
-        {"key": "project", "value": "JARVIS Core"},
+        {
+            "key": "project",
+            "value": "JARVIS Core",
+            "kind": "project",
+            "importance": 4,
+        },
     )
     assert status == 200
     assert saved["saved"] is True
+    assert saved["memory"]["kind"] == "project"
+    assert saved["memory"]["importance"] == 4
+
+    status, found = call_api(
+        api_module, "GET", "/memories", query_string="q=JARVIS&kind=project"
+    )
+    assert status == 200
+    assert found["count"] == 1
+    assert found["memories"][0]["key"] == "project"
+
+    status, detail = call_api(api_module, "GET", "/memories/project")
+    assert status == 200
+    assert detail["memory"]["value"] == "JARVIS Core"
+
+    status, updated = call_api(
+        api_module,
+        "PATCH",
+        "/memories/project",
+        {"value": "Updated JARVIS Core", "status": "archived"},
+    )
+    assert status == 200
+    assert updated["updated"] is True
+    assert updated["memory"]["status"] == "archived"
+
+    status, export = call_api(api_module, "GET", "/memories/export")
+    assert status == 200
+    assert export["schema_version"] == 2
+    assert export["memories"][0]["status"] == "archived"
 
     status, reply = call_api(api_module, "POST", "/chat", {"message": "/recall JARVIS"})
     assert status == 200
-    assert "JARVIS Core" in reply["response"]
+    assert "Não encontrei" in reply["response"]
 
     status, deleted = call_api(api_module, "DELETE", "/memories/project")
     assert status == 200
@@ -97,6 +139,29 @@ def test_api_rejects_invalid_payloads_and_unknown_routes(tmp_path, monkeypatch):
     status, error = call_api(api_module, "POST", "/chat", {"message": ""})
     assert status == 422
     assert "message" in error["detail"]
+
+    status, error = call_api(
+        api_module,
+        "POST",
+        "/memories",
+        {"key": "bad", "value": "value", "kind": "unknown"},
+    )
+    assert status == 422
+    assert "kind" in error["detail"].lower()
+
+    status, error = call_api(
+        api_module,
+        "PATCH",
+        "/memories/missing",
+        {"unexpected": "field"},
+    )
+    assert status == 422
+    assert "unknown field" in error["detail"].lower()
+
+    status, error = call_api(
+        api_module, "GET", "/memories", query_string="include_archived=maybe"
+    )
+    assert status == 422
 
     status, error = call_api(api_module, "GET", "/not-a-route")
     assert status == 404

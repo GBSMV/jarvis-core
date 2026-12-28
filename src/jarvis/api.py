@@ -6,8 +6,8 @@ import json
 import secrets
 from dataclasses import asdict
 from http import HTTPStatus
-from urllib.parse import unquote
 from typing import Any, Callable
+from urllib.parse import parse_qs, unquote
 
 from jarvis import __version__
 from jarvis.config import Settings
@@ -87,6 +87,15 @@ def _text_field(payload: dict[str, Any], name: str, maximum: int) -> str:
     return value
 
 
+def _optional_bool(query: dict[str, list[str]], name: str) -> bool:
+    value = query.get(name, ["false"])[0].strip().casefold()
+    if value in {"1", "true", "yes"}:
+        return True
+    if value in {"0", "false", "no", ""}:
+        return False
+    raise ValueError(f"Query parameter '{name}' must be true or false.")
+
+
 def _authorized(environ: dict[str, Any]) -> bool:
     expected = settings.api_key
     if expected is None:
@@ -151,19 +160,69 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
             },
         )
 
+    if path == "/memories/export":
+        if method != "GET":
+            return _error(
+                start_response,
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                "Method not allowed.",
+                [("Allow", "GET")],
+            )
+        return _json_response(start_response, HTTPStatus.OK, memory_store.export_payload())
+
     if path == "/memories":
         if method == "GET":
+            query = parse_qs(str(environ.get("QUERY_STRING", "")), keep_blank_values=True)
+            search_text = query.get("q", [""])[0]
+            kind = query.get("kind", [None])[0]
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+                include_archived = _optional_bool(query, "include_archived")
+                include_expired = _optional_bool(query, "include_expired")
+                if search_text.strip():
+                    items = memory_store.search(
+                        search_text,
+                        limit=limit,
+                        kind=kind,
+                        include_archived=include_archived,
+                        include_expired=include_expired,
+                    )
+                else:
+                    items = memory_store.list_recent(
+                        limit=limit,
+                        kind=kind,
+                        include_archived=include_archived,
+                        include_expired=include_expired,
+                    )
+            except ValueError as exc:
+                return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
             return _json_response(
                 start_response,
                 HTTPStatus.OK,
-                {"memories": [asdict(item) for item in memory_store.list_recent()]},
+                {"count": len(items), "memories": [asdict(item) for item in items]},
             )
+
         if method == "POST":
             try:
                 payload = _read_json(environ)
+                allowed = {"key", "value", "kind", "importance", "expires_at"}
+                unknown = set(payload) - allowed
+                if unknown:
+                    raise ValueError(
+                        "Unknown field(s): " + ", ".join(sorted(unknown)) + "."
+                    )
                 key = _text_field(payload, "key", 100)
                 value = _text_field(payload, "value", 2000)
-                item = memory_store.save(key, value)
+                options: dict[str, Any] = {}
+                if "kind" in payload:
+                    if not isinstance(payload["kind"], str):
+                        raise ValueError("'kind' must be a string.")
+                    options["kind"] = payload["kind"]
+                if "importance" in payload:
+                    options["importance"] = payload["importance"]
+                if "expires_at" in payload:
+                    options["expires_at"] = payload["expires_at"]
+                item = memory_store.save(key, value, **options)
             except OverflowError as exc:
                 return _error(start_response, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc))
             except ValueError as exc:
@@ -182,18 +241,69 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
 
     memory_prefix = "/memories/"
     if path.startswith(memory_prefix):
-        if method != "DELETE":
-            return _error(
-                start_response,
-                HTTPStatus.METHOD_NOT_ALLOWED,
-                "Method not allowed.",
-                [("Allow", "DELETE")],
-            )
         key = unquote(path[len(memory_prefix) :]).strip()
         if not key:
             return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
-        if not memory_store.delete(key):
-            return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
-        return _json_response(start_response, HTTPStatus.OK, {"deleted": True})
+
+        if method == "GET":
+            item = memory_store.get(key)
+            if item is None:
+                return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
+            return _json_response(
+                start_response, HTTPStatus.OK, {"memory": asdict(item)}
+            )
+
+        if method == "PATCH":
+            try:
+                payload = _read_json(environ)
+                allowed = {"value", "kind", "importance", "status", "expires_at"}
+                unknown = set(payload) - allowed
+                if unknown:
+                    raise ValueError(
+                        "Unknown field(s): " + ", ".join(sorted(unknown)) + "."
+                    )
+                if not payload:
+                    raise ValueError("Provide at least one field to update.")
+                options: dict[str, Any] = {}
+                if "value" in payload:
+                    if not isinstance(payload["value"], str):
+                        raise ValueError("'value' must be a string.")
+                    options["value"] = payload["value"]
+                if "kind" in payload:
+                    if not isinstance(payload["kind"], str):
+                        raise ValueError("'kind' must be a string.")
+                    options["kind"] = payload["kind"]
+                if "importance" in payload:
+                    options["importance"] = payload["importance"]
+                if "status" in payload:
+                    if not isinstance(payload["status"], str):
+                        raise ValueError("'status' must be a string.")
+                    options["status"] = payload["status"]
+                if "expires_at" in payload:
+                    options["expires_at"] = payload["expires_at"]
+                item = memory_store.update(key, **options)
+            except OverflowError as exc:
+                return _error(start_response, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc))
+            except ValueError as exc:
+                return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
+            if item is None:
+                return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
+            return _json_response(
+                start_response,
+                HTTPStatus.OK,
+                {"updated": True, "memory": asdict(item)},
+            )
+
+        if method == "DELETE":
+            if not memory_store.delete(key):
+                return _error(start_response, HTTPStatus.NOT_FOUND, "Memory not found.")
+            return _json_response(start_response, HTTPStatus.OK, {"deleted": True})
+
+        return _error(
+            start_response,
+            HTTPStatus.METHOD_NOT_ALLOWED,
+            "Method not allowed.",
+            [("Allow", "GET, PATCH, DELETE")],
+        )
 
     return _error(start_response, HTTPStatus.NOT_FOUND, "Not found.")

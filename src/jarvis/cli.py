@@ -13,7 +13,7 @@ from jarvis.memory import MemoryStore
 def run_chat() -> None:
     settings = Settings.from_env()
     core = JarvisCore(MemoryStore(settings.db_path))
-    print("JARVIS Core v0.1 — modo simulado")
+    print("JARVIS Core v0.2.0 — modo simulado")
     print("Digite /help para ver os comandos ou /exit para sair.")
     while True:
         try:
