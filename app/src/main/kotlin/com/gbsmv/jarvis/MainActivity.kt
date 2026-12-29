@@ -132,7 +132,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(8), dp(2), dp(18))
         }
-        scroll.addView(messages, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(messages, android.widget.FrameLayout.LayoutParams(-1, -2))
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         providerLabel = TextView(this).apply {
@@ -431,7 +431,7 @@ class MainActivity : Activity() {
             setTextColor(color(TEXT))
             setHintTextColor(color(MUTED))
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                 android.text.InputType.TYPE_TEXT_VARIATION_URI
             setPadding(dp(12), dp(12), dp(12), dp(12))
