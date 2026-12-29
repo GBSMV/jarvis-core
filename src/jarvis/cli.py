@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from uuid import uuid4
 from wsgiref.simple_server import make_server
 
