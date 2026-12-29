@@ -92,14 +92,22 @@ A versão do esquema é registrada em \`PRAGMA user_version\`. Não é necessár
 
 ## Configuração
 
-As configurações são lidas de variáveis de ambiente. O projeto não carrega \`.env\` automaticamente nesta versão; \`.env.example\` serve como modelo.
+As configurações são lidas de variáveis de ambiente. O projeto não carrega .env automaticamente; .env.example serve como modelo. No Android/Termux, defina as variáveis no ambiente da sessão antes de iniciar o JARVIS. Nunca inclua uma chave real no repositório.
 
 | Variável | Padrão | Função |
 |---|---|---|
-| \`JARVIS_DB_PATH\` | \`data/jarvis.db\` | Caminho do banco SQLite |
-| \`JARVIS_HOST\` | \`127.0.0.1\` | Endereço local da API |
-| \`JARVIS_PORT\` | \`8000\` | Porta HTTP |
-| \`JARVIS_API_KEY\` | vazio | Quando definida, exige \`X-API-Key\` em todas as rotas, exceto \`/health\` |
+| JARVIS_DB_PATH | data/jarvis.db | Caminho do banco SQLite |
+| JARVIS_HOST | 127.0.0.1 | Endereço local da API |
+| JARVIS_PORT | 8000 | Porta HTTP |
+| JARVIS_API_KEY | vazio | Quando definida, exige X-API-Key em todas as rotas, exceto /health |
+| JARVIS_AI_PROVIDER | mock | mock ou openai-compatible |
+| JARVIS_AI_BASE_URL | vazio | URL-base do serviço compatível (HTTPS remoto; HTTP apenas em localhost) |
+| JARVIS_AI_MODEL | vazio | Identificador do modelo |
+| JARVIS_AI_API_KEY | vazio | Credencial do serviço; não salve no Git, banco ou logs |
+| JARVIS_AI_TIMEOUT_SECONDS | 30 | Tempo limite por solicitação, de 5 a 180 segundos |
+| JARVIS_AI_MAX_TOKENS | 700 | Limite de tokens de resposta enviado ao serviço, de 1 a 4000 |
+
+A seleção remota exige URL-base, modelo e chave. O limite de tokens controla o tamanho máximo solicitado para a resposta, mas não é um teto financeiro garantido. O serviço escolhido pode cobrar pelo uso e impor requisitos próprios de idade, região e conta. O plano ChatGPT não fornece automaticamente uma chave de API para o JARVIS. Revise termos, privacidade e custos com um responsável antes de ativar um serviço remoto. O modo mock funciona sem rede e permanece como padrão.
 
 ## Estrutura
 
