@@ -10,7 +10,9 @@ Notable project changes are recorded here.
 - Added sanitized provider errors and avoided automatic retries that could duplicate requests or costs.
 - Added tests using mocked HTTP responses; no real credentials or paid API calls are needed for the test suite.
 - Wired the configured provider into CLI and local API health reporting.
-- Persistent conversation history and live-provider verification remain pending.
+- Added a separate SQLite transcript store, bounded history context, conversation listing/retrieval/deletion endpoints, and CLI resume commands.
+- Added tests for persistence, context ordering, API lifecycle, and deletion cascades.
+- A live-provider connection still requires a separately selected service and operator-provided credentials.
 
 ## [0.2.0] — 2026-12-27
 
