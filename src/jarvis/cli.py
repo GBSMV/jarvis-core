@@ -11,7 +11,35 @@ from jarvis.config import Settings
 from jarvis.conversations import ConversationStore
 from jarvis.core import JarvisCore
 from jarvis.memory import MemoryStore
-from jarvis.provider import build_provider
+from jarvis.provider import MockProvider, build_provider
+
+
+def run_doctor() -> int:
+    """Validate local provider configuration without making a network request."""
+    print(f"JARVIS Doctor — Core v{__version__}")
+    try:
+        settings = Settings.from_env()
+        provider = build_provider(settings)
+    except ValueError as exc:
+        print(f"Configuração inválida: {exc}")
+        print("Nenhuma credencial foi exibida. Revise as variáveis de ambiente.")
+        return 2
+
+    if isinstance(provider, MockProvider):
+        print("Provedor: mock (simulado)")
+        print("Estado: núcleo pronto; nenhum modelo de linguagem está conectado.")
+        print("Para usar IA real, um responsável deve configurar um serviço compatível.")
+        return 0
+
+    print(f"Provedor: {provider.name}")
+    print(f"Modelo: {settings.ai_model}")
+    print("Credencial: presente (conteúdo oculto)")
+    print("Endpoint: configuração HTTPS/local validada")
+    print(
+        "Estado: configuração local válida. Este diagnóstico não testa a rede, "
+        "a validade da credencial, a disponibilidade do modelo ou custos."
+    )
+    return 0
 
 
 def run_chat() -> None:
@@ -97,12 +125,15 @@ def main() -> None:
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("chat", help="start terminal conversation")
     subparsers.add_parser("serve", help="start the local HTTP API")
+    subparsers.add_parser("doctor", help="validate provider configuration locally")
     args = parser.parse_args()
 
     if args.command == "chat":
         run_chat()
     elif args.command == "serve":
         run_server()
+    elif args.command == "doctor":
+        raise SystemExit(run_doctor())
 
 
 if __name__ == "__main__":

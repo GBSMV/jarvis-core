@@ -151,6 +151,7 @@ O repositório deve permanecer sem chaves de API e outros segredos. Configure cr
 
 ## Documentação
 
+- [Configuração e diagnóstico no Termux](docs/TERMUX_SETUP.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Arquitetura da memória inteligente](docs/MEMORY_ARCHITECTURE.md)
 - [Arquitetura de pesquisa e base de conhecimento (proposta)](docs/RESEARCH_ARCHITECTURE.md)
