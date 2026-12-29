@@ -71,6 +71,8 @@ def test_openai_compatible_provider_sends_expected_request(monkeypatch, tmp_path
     assert observed["authorization"] == "Bearer test-secret"
     assert observed["timeout"] == 30
     assert observed["payload"]["model"] == "example-model"
+    assert observed["payload"]["max_completion_tokens"] == 700
+    assert "max_tokens" not in observed["payload"]
     assert observed["payload"]["messages"][0]["role"] == "system"
     assert "Português" in observed["payload"]["messages"][1]["content"]
 
