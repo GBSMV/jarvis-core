@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from jarvis.memory import Memory, MemoryStore
-from jarvis.provider import AIProvider, MockProvider
+from jarvis.provider import AIProvider, MockProvider, ProviderError
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,5 +246,12 @@ class JarvisCore:
             )
 
         relevant_memories = self.memory.search(text, limit=5)
-        response = self.provider.generate_reply(text, relevant_memories)
+        try:
+            response = self.provider.generate_reply(text, relevant_memories)
+        except ProviderError as exc:
+            return ChatResult(
+                response=f"Não consegui consultar o modelo de IA: {exc}",
+                action="provider_error",
+                provider=self.provider.name,
+            )
         return ChatResult(response=response, provider=self.provider.name)

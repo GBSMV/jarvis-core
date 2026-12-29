@@ -49,7 +49,7 @@ def test_api_health_memory_and_chat(tmp_path, monkeypatch):
     status, health = call_api(api_module, "GET", "/health")
     assert status == 200
     assert health["mode"] == "simulated"
-    assert health["version"] == "0.2.0"
+    assert health["version"] == "0.3.0"
 
     status, saved = call_api(
         api_module,

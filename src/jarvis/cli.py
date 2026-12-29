@@ -5,15 +5,18 @@ from __future__ import annotations
 import argparse
 from wsgiref.simple_server import make_server
 
+from jarvis import __version__
 from jarvis.config import Settings
 from jarvis.core import JarvisCore
 from jarvis.memory import MemoryStore
+from jarvis.provider import build_provider
 
 
 def run_chat() -> None:
     settings = Settings.from_env()
-    core = JarvisCore(MemoryStore(settings.db_path))
-    print("JARVIS Core v0.2.0 — modo simulado")
+    provider = build_provider(settings)
+    core = JarvisCore(MemoryStore(settings.db_path), provider=provider)
+    print(f"JARVIS Core v{__version__} — provedor: {provider.name}")
     print("Digite /help para ver os comandos ou /exit para sair.")
     while True:
         try:

@@ -24,13 +24,16 @@ O roadmap descreve o estado das etapas e as próximas intenções. Cada etapa te
 
 Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md) e [plano de capacidade máxima](FULL_CAPABILITY_BLUEPRINT.md).
 
-## v0.3 — Conversa com modelo real
+## v0.3 — Conversa com modelo real (em andamento)
 
-- Integrar provedor de linguagem atrás do contrato existente.
-- Configurar credenciais por variáveis de ambiente/gerenciador de segredos.
-- Definir limites de custo, tempo, contexto e tratamento de falhas.
-- Incluir histórico com política clara de retenção.
-- Testar qualidade, latência e consumo.
+- [x] Integrar adaptador HTTP substituível para serviços compatíveis com Chat Completions.
+- [x] Manter o MockProvider como padrão e como opção de teste sem rede.
+- [x] Ler credenciais e parâmetros apenas de variáveis de ambiente.
+- [x] Validar HTTPS remoto, timeout, limite de tokens e erros sem expor credenciais.
+- [x] Testar o adaptador com respostas HTTP simuladas, sem chave real nem cobrança.
+- [ ] Implementar histórico persistente de conversas com política de retenção clara.
+- [ ] Validar uma conexão real apenas após escolher serviço compatível com termos, idade, região, privacidade e orçamento.
+- [ ] Medir latência e qualidade sem assumir que o uso remoto é gratuito.
 
 ## v0.4 — Pesquisa online e conhecimento externo
 

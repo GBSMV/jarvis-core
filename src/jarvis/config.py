@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,6 +14,12 @@ class Settings:
     host: str
     port: int
     api_key: str | None
+    ai_provider: str
+    ai_base_url: str | None
+    ai_model: str | None
+    ai_api_key: str | None
+    ai_timeout_seconds: int
+    ai_max_tokens: int
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -21,14 +28,78 @@ class Settings:
             port = int(raw_port)
         except ValueError as exc:
             raise ValueError("JARVIS_PORT must be an integer.") from exc
-
         if not 1 <= port <= 65535:
             raise ValueError("JARVIS_PORT must be between 1 and 65535.")
 
+        provider = os.getenv("JARVIS_AI_PROVIDER", "mock").strip().casefold()
+        if provider not in {"mock", "openai-compatible"}:
+            raise ValueError(
+                "JARVIS_AI_PROVIDER must be 'mock' or 'openai-compatible'."
+            )
+
+        raw_timeout = os.getenv("JARVIS_AI_TIMEOUT_SECONDS", "30")
+        try:
+            timeout_seconds = int(raw_timeout)
+        except ValueError as exc:
+            raise ValueError("JARVIS_AI_TIMEOUT_SECONDS must be an integer.") from exc
+        if not 5 <= timeout_seconds <= 180:
+            raise ValueError("JARVIS_AI_TIMEOUT_SECONDS must be between 5 and 180.")
+
+        raw_max_tokens = os.getenv("JARVIS_AI_MAX_TOKENS", "700")
+        try:
+            max_tokens = int(raw_max_tokens)
+        except ValueError as exc:
+            raise ValueError("JARVIS_AI_MAX_TOKENS must be an integer.") from exc
+        if not 1 <= max_tokens <= 4000:
+            raise ValueError("JARVIS_AI_MAX_TOKENS must be between 1 and 4000.")
+
         raw_key = os.getenv("JARVIS_API_KEY", "").strip()
+        raw_ai_key = os.getenv("JARVIS_AI_API_KEY", "").strip()
+        raw_base_url = os.getenv("JARVIS_AI_BASE_URL", "").strip().rstrip("/")
+        raw_model = os.getenv("JARVIS_AI_MODEL", "").strip()
+
+        if provider == "openai-compatible":
+            if not raw_ai_key:
+                raise ValueError(
+                    "JARVIS_AI_API_KEY is required when JARVIS_AI_PROVIDER is openai-compatible."
+                )
+            if not raw_model:
+                raise ValueError(
+                    "JARVIS_AI_MODEL is required when JARVIS_AI_PROVIDER is openai-compatible."
+                )
+            if not raw_base_url:
+                raise ValueError(
+                    "JARVIS_AI_BASE_URL is required when JARVIS_AI_PROVIDER is openai-compatible."
+                )
+
+            parsed = urlsplit(raw_base_url)
+            if (
+                parsed.scheme not in {"https", "http"}
+                or not parsed.hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+            ):
+                raise ValueError("JARVIS_AI_BASE_URL must be a valid HTTPS URL.")
+            if parsed.scheme == "http" and parsed.hostname not in {
+                "localhost",
+                "127.0.0.1",
+                "::1",
+            }:
+                raise ValueError(
+                    "HTTP is allowed only for localhost; use HTTPS for remote providers."
+                )
+
         return cls(
             db_path=Path(os.getenv("JARVIS_DB_PATH", "data/jarvis.db")),
             host=os.getenv("JARVIS_HOST", "127.0.0.1").strip() or "127.0.0.1",
             port=port,
             api_key=raw_key or None,
+            ai_provider=provider,
+            ai_base_url=raw_base_url or None,
+            ai_model=raw_model or None,
+            ai_api_key=raw_ai_key or None,
+            ai_timeout_seconds=timeout_seconds,
+            ai_max_tokens=max_tokens,
         )

@@ -2,6 +2,16 @@
 
 Notable project changes are recorded here.
 
+## [0.3.0] — 2026-12-29 (em desenvolvimento)
+
+- Added a dependency-free HTTP provider for services compatible with Chat Completions.
+- Kept the mock provider as the default and added environment-based provider selection.
+- Added URL validation, HTTPS requirements for remote services, request timeout and output-token limits.
+- Added sanitized provider errors and avoided automatic retries that could duplicate requests or costs.
+- Added tests using mocked HTTP responses; no real credentials or paid API calls are needed for the test suite.
+- Wired the configured provider into CLI and local API health reporting.
+- Persistent conversation history and live-provider verification remain pending.
+
 ## [0.2.0] — 2026-12-27
 
 - Added structured personal memories with categories, source, importance, status, last-accessed time and optional expiry.
