@@ -11,6 +11,24 @@ from urllib.parse import urlsplit
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
+def _is_private_lan_ipv4(value: str) -> bool:
+    """Accept only RFC1918 IPv4 addresses for an explicitly selected LAN interface."""
+    parts = value.split(".")
+    if len(parts) != 4:
+        return False
+    try:
+        octets = [int(part) for part in parts]
+    except ValueError:
+        return False
+    if any(part < 0 or part > 255 for part in octets):
+        return False
+    return (
+        octets[0] == 10
+        or (octets[0] == 172 and 16 <= octets[1] <= 31)
+        or (octets[0] == 192 and octets[1] == 168)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     db_path: Path
@@ -58,6 +76,18 @@ class Settings:
             raise ValueError("JARVIS_AI_MAX_TOKENS must be between 1 and 4000.")
 
         raw_key = os.getenv("JARVIS_API_KEY", "").strip()
+        raw_host = os.getenv("JARVIS_HOST", "127.0.0.1").strip() or "127.0.0.1"
+        is_loopback_host = raw_host in _LOCAL_HOSTS
+        if not is_loopback_host and not _is_private_lan_ipv4(raw_host):
+            raise ValueError(
+                "JARVIS_HOST must be localhost or a private RFC1918 IPv4 address; "
+                "wildcard and public addresses are not allowed."
+            )
+        if not is_loopback_host and len(raw_key) < 32:
+            raise ValueError(
+                "JARVIS_API_KEY must contain at least 32 characters when binding "
+                "the Core to a private LAN address."
+            )
         raw_ai_key = os.getenv("JARVIS_AI_API_KEY", "").strip()
         raw_base_url = os.getenv("JARVIS_AI_BASE_URL", "").strip().rstrip("/")
         raw_model = os.getenv("JARVIS_AI_MODEL", "").strip()
@@ -102,7 +132,7 @@ class Settings:
             conversations_db_path=Path(
                 os.getenv("JARVIS_CONVERSATIONS_DB_PATH", "data/conversations.db")
             ),
-            host=os.getenv("JARVIS_HOST", "127.0.0.1").strip() or "127.0.0.1",
+            host=raw_host,
             port=port,
             api_key=raw_key or None,
             ai_provider=provider,
