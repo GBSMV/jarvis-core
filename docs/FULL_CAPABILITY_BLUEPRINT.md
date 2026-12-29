@@ -180,4 +180,4 @@ O A30 é o destino inicial de execução, não o ambiente de desenvolvimento pes
 
 ## Estado atual conhecido
 
-A versão v0.2.0 implementa núcleo, memória SQLite estruturada, CLI, API WSGI local, provider simulado e testes. Conversa com LLM real, pesquisa, base de conhecimento, ferramentas externas, voz, wake word, notificações e automação ainda não estão implementados. Este documento não altera esse estado; ele orienta as próximas entregas.
+A versão v0.3.0 em desenvolvimento implementa núcleo, memória SQLite estruturada, CLI, API WSGI local, modo simulado e um adaptador HTTP configurável para serviços compatíveis com Chat Completions, com testes sem credenciais reais. Histórico persistente, validação de conexão real, pesquisa, base de conhecimento, ferramentas externas, voz, wake word, notificações e automação ainda não estão implementados. Este documento registra o estado conhecido e orienta as próximas entregas.
