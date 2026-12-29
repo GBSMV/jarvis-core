@@ -22,7 +22,7 @@ O roadmap descreve o estado das etapas e as próximas intenções. Cada etapa te
 - [x] Executar a suíte completa no CI em Python 3.11 e 3.14 (18 testes por versão).
 - [ ] Validar a migração e a operação no banco do Android A30.
 
-Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md).
+Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md) e [plano de capacidade máxima](FULL_CAPABILITY_BLUEPRINT.md).
 
 ## v0.3 — Conversa com modelo real
 
