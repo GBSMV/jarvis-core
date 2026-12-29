@@ -6,6 +6,7 @@ The HTTP adapters use only Python's standard library so they can run in Termux.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Protocol, Sequence
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -149,7 +150,7 @@ class OpenAICompatibleProvider:
         headers = {
             "Content-Type": "application/json",
             "Accept": "application/json",
-            "User-Agent": "jarvis-core/0.4.0",
+            "User-Agent": "jarvis-core/0.3.0",
         }
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
@@ -198,9 +199,42 @@ class OpenAICompatibleProvider:
 
 
 class LlamaCppProvider(OpenAICompatibleProvider):
-    """Local-only llama.cpp adapter; API keys are optional."""
+    """Local-only llama.cpp adapter with a compact context for low-RAM devices."""
 
     name = "llama.cpp"
+    _MAX_LOCAL_MESSAGE_CHARACTERS = 2_400
+    _MAX_LOCAL_HISTORY_CHARACTERS = 1_200
+
+    def generate_reply_with_history(
+        self,
+        message: str,
+        memories: Sequence[Memory],
+        history: Sequence[ConversationMessage],
+    ) -> str:
+        if len(message) > self._MAX_LOCAL_MESSAGE_CHARACTERS:
+            raise ProviderError(
+                "A mensagem é grande demais para o contexto inicial do modelo local. "
+                "Divida o texto em partes menores e tente novamente."
+            )
+
+        compact_memories = [
+            replace(item, value=item.value[:300])
+            for item in memories[:3]
+        ]
+        compact_history: list[ConversationMessage] = []
+        remaining = self._MAX_LOCAL_HISTORY_CHARACTERS
+        for item in reversed(history[-6:]):
+            if item.role not in {"user", "assistant"} or not item.content.strip():
+                continue
+            if remaining <= 0:
+                break
+            content = item.content[-remaining:]
+            compact_history.insert(0, replace(item, content=content))
+            remaining -= len(content)
+
+        return super().generate_reply_with_history(
+            message, compact_memories, compact_history
+        )
 
 
 def build_provider(settings: Settings) -> AIProvider:
