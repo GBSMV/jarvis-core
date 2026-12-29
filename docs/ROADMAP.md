@@ -31,11 +31,14 @@ Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md) e [plano 
 - [x] Ler credenciais e parâmetros apenas de variáveis de ambiente.
 - [x] Validar HTTPS remoto, timeout, limite de tokens e erros sem expor credenciais.
 - [x] Testar o adaptador com respostas HTTP simuladas, sem chave real nem cobrança.
-- [ ] Implementar histórico persistente de conversas com política de retenção clara.
+- [x] Persistir turnos completos em SQLite separado da memória pessoal.
+- [x] Enviar as últimas 12 mensagens (até 12.000 caracteres) como contexto do modelo.
+- [x] Expor API para listar, consultar e excluir conversas.
+- [x] Adicionar comandos de terminal para visualizar e retomar conversas.
 - [ ] Validar uma conexão real apenas após escolher serviço compatível com termos, idade, região, privacidade e orçamento.
 - [ ] Medir latência e qualidade sem assumir que o uso remoto é gratuito.
 
-## v0.4 — Pesquisa online e conhecimento externo
+## v0.4 — Pesquisa online e conhecimento externo (próxima etapa)
 
 - Criar adaptadores independentes para busca e leitura limitada de páginas.
 - Responder pesquisas sob demanda com fontes, datas e incertezas explícitas.
@@ -44,9 +47,9 @@ Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md) e [plano 
 - Aplicar limites de rede, proteção contra destinos internos e tratamento de conteúdo malicioso.
 - Referência: [arquitetura de pesquisa e conhecimento](RESEARCH_ARCHITECTURE.md) (especificação).
 
-## v0.5 — Interface móvel e voz
+## v0.5 — Interface móvel e voz / preparação do APK
 
-- Interface web responsiva.
+- Interface web responsiva e cliente Android leve ligado à API do Core.
 - Síntese e reconhecimento de voz.
 - Palavra de ativação local, com indicador claro de microfone.
 - Controles para pausar e desativar captura.

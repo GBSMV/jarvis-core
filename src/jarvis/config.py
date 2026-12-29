@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 @dataclass(frozen=True, slots=True)
 class Settings:
     db_path: Path
+    conversations_db_path: Path
     host: str
     port: int
     api_key: str | None
@@ -93,6 +94,9 @@ class Settings:
 
         return cls(
             db_path=Path(os.getenv("JARVIS_DB_PATH", "data/jarvis.db")),
+            conversations_db_path=Path(
+                os.getenv("JARVIS_CONVERSATIONS_DB_PATH", "data/conversations.db")
+            ),
             host=os.getenv("JARVIS_HOST", "127.0.0.1").strip() or "127.0.0.1",
             port=port,
             api_key=raw_key or None,

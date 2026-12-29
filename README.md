@@ -4,9 +4,9 @@ Assistente pessoal modular em desenvolvimento. O projeto está avançando por et
 
 ## Estado atual — v0.3.0 (em desenvolvimento)
 
-Inclui núcleo Python, memória pessoal estruturada em SQLite, CLI, API WSGI local e um adaptador HTTP configurável para provedores compatíveis com o formato Chat Completions. O modo simulado continua sendo o padrão; o adaptador remoto só é ativado quando suas configurações são fornecidas explicitamente. A integração usa a biblioteca padrão do Python e não adiciona dependências de execução.
+Inclui núcleo Python, memória pessoal estruturada em SQLite, histórico persistente de conversas, CLI, API WSGI local e um adaptador HTTP configurável para provedores compatíveis com o formato Chat Completions. O modo simulado continua sendo o padrão; o adaptador remoto só é ativado quando suas configurações são fornecidas explicitamente. A integração usa a biblioteca padrão do Python e não adiciona dependências de execução.
 
-**Ainda não inclui:** histórico persistente de conversas, pesquisa na internet, base de conhecimento externo, voz, palavra de ativação, notificações, tarefas em segundo plano, controle de dispositivos ou autonomia para executar ações externas.
+**Ainda não inclui:** pesquisa na internet, base de conhecimento externo, voz, palavra de ativação, notificações, tarefas em segundo plano, controle de dispositivos ou autonomia para executar ações externas.
 
 ## Requisitos
 
@@ -48,13 +48,17 @@ Todos os comandos abaixo são executados dentro do chat.
 | \`/restore chave\` | Reativa uma lembrança arquivada |
 | \`/forget chave\` | Apaga permanentemente uma lembrança |
 | \`/export caminho.json\` | Exporta um backup JSON sem sobrescrever arquivos existentes |
+| \`/history\` | Mostra as mensagens da conversa atual |
+| \`/new-chat\` | Inicia uma nova conversa |
+| \`/conversations\` | Lista conversas salvas |
+| \`/use id\` | Retoma uma conversa pelo identificador |
 | \`/exit\` | Encerra o chat |
 
 Categorias aceitas: \`fact\`, \`preference\`, \`project\`, \`episode\`, \`procedure\` e \`note\`. A importância vai de 1 a 5. Lembranças antigas são migradas como \`note\`, origem \`legacy\` e importância 3; nenhuma categoria é adivinhada.
 
 As datas de validade devem ser timestamps ISO 8601 com fuso horário. Lembranças arquivadas ou expiradas não são usadas na recuperação normal. A exportação inclui registros ativos, arquivados e expirados.
 
-**Memória controlada:** a gravação continua explícita. A v0.3.0 não salva automaticamente mensagens nem sugestões de IA.
+**Memória pessoal controlada:** mensagens do chat são guardadas como histórico em um banco separado; isso não as transforma em lembranças pessoais. A gravação de novas lembranças continua explícita e nenhuma sugestão da IA é salva automaticamente.
 
 ## API local
 
@@ -70,7 +74,10 @@ Por padrão, a API fica em \`http://127.0.0.1:8000\`. Esta versão não oferece 
 | Método | Rota | Função |
 |---|---|---|
 | \`GET\` | \`/health\` | Estado do serviço; não exige chave |
-| \`POST\` | \`/chat\` | Envia uma mensagem ao núcleo |
+| \`POST\` | \`/chat\` | Envia uma mensagem; aceita e devolve `conversation_id` |
+| \`GET\` | \`/conversations\` | Lista conversas salvas |
+| \`GET\` | \`/conversations/{id}\` | Recupera as mensagens de uma conversa |
+| \`DELETE\` | \`/conversations/{id}\` | Apaga uma conversa e seu histórico |
 | \`GET\` | \`/memories\` | Lista; aceita \`q\`, \`kind\`, \`limit\`, \`include_archived\` e \`include_expired\` |
 | \`POST\` | \`/memories\` | Salva com \`key\`, \`value\` e metadados opcionais |
 | \`GET\` | \`/memories/{key}\` | Consulta uma lembrança |
@@ -96,7 +103,8 @@ As configurações são lidas de variáveis de ambiente. O projeto não carrega 
 
 | Variável | Padrão | Função |
 |---|---|---|
-| JARVIS_DB_PATH | data/jarvis.db | Caminho do banco SQLite |
+| JARVIS_DB_PATH | data/jarvis.db | Caminho do banco de memória pessoal |
+| JARVIS_CONVERSATIONS_DB_PATH | data/conversations.db | Caminho separado do histórico de conversas |
 | JARVIS_HOST | 127.0.0.1 | Endereço local da API |
 | JARVIS_PORT | 8000 | Porta HTTP |
 | JARVIS_API_KEY | vazio | Quando definida, exige X-API-Key em todas as rotas, exceto /health |
@@ -116,6 +124,7 @@ src/jarvis/
   api.py          API HTTP WSGI usando a biblioteca padrão
   cli.py          interface de terminal e inicialização
   config.py       configurações por ambiente
+  conversations.py histórico de conversa em SQLite
   core.py         orquestração e comandos de memória
   memory.py       memória pessoal estruturada em SQLite
   personality.py  princípios de comportamento
@@ -150,6 +159,6 @@ O repositório deve permanecer sem chaves de API e outros segredos. Configure cr
 
 **Custos e credenciais:** o JARVIS não inclui uma chave de API nem herda o acesso do plano ChatGPT. O serviço remoto escolhido pode cobrar pelo uso e ter requisitos próprios de idade, região e conta. Revise esses termos e custos com um responsável antes de ativar qualquer provedor; nunca compartilhe uma chave aqui ou a comite no Git. O modo `mock` permanece gratuito e funciona sem rede.
 
-O adaptador envia a mensagem atual e até cinco memórias recuperadas ao serviço configurado. Não existe histórico persistente de conversa nesta versão. O limite de tokens controla a resposta, mas não representa um teto monetário garantido pelo provedor.
+O adaptador envia a mensagem atual, até cinco memórias recuperadas e, quando disponível, as últimas 12 mensagens completas da conversa (até 12.000 caracteres). O histórico fica em `data/conversations.db`, separado da memória pessoal em `data/jarvis.db`. Ele não expira automaticamente nesta versão; o usuário pode listar, consultar e apagar conversas pela API. No terminal, use `/history`, `/conversations`, `/new-chat` e `/use id`. O conteúdo dos bancos SQLite fica em texto simples; não armazene segredos ou informações altamente sensíveis. O limite de tokens controla a resposta, mas não representa um teto monetário garantido pelo provedor.
 
 Este é um protótipo experimental. O roadmap descreve intenções, não funcionalidades já implementadas.

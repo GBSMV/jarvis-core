@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 import shlex
+import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from jarvis.conversations import ConversationMessage, ConversationStore
 from jarvis.memory import Memory, MemoryStore
 from jarvis.provider import AIProvider, MockProvider, ProviderError
 
@@ -17,6 +19,7 @@ class ChatResult:
     action: str = "reply"
     memories: list[Memory] = field(default_factory=list)
     provider: str = "mock"
+    conversation_id: str | None = None
 
 
 def _take_option(payload: str, name: str) -> tuple[str, str | None]:
@@ -52,15 +55,60 @@ class JarvisCore:
         self,
         memory: MemoryStore,
         provider: AIProvider | None = None,
+        conversations: ConversationStore | None = None,
     ) -> None:
         self.memory = memory
         self.provider = provider or MockProvider()
+        self.conversations = conversations
 
-    def handle_message(self, message: str) -> ChatResult:
-        text = message.strip()
+    def handle_message(
+        self, message: str, *, conversation_id: str | None = None
+    ) -> ChatResult:
+        text = message.strip() if isinstance(message, str) else ""
         if not text:
             return ChatResult("Manda uma mensagem com algum conteúdo.", action="error")
 
+        history: list[ConversationMessage] = []
+        if self.conversations is not None and conversation_id is not None:
+            try:
+                conversation_id = self.conversations.validate_id(conversation_id)
+                history = self.conversations.get_context(conversation_id)
+            except ValueError as exc:
+                return ChatResult(str(exc), action="error")
+
+        result = self._handle_message(text, history)
+        if (
+            self.conversations is not None
+            and conversation_id is not None
+            and result.action != "error"
+            and result.action != "provider_error"
+        ):
+            try:
+                self.conversations.save_turn(
+                    conversation_id, text, result.response
+                )
+            except (OSError, sqlite3.Error, ValueError):
+                result = ChatResult(
+                    response=(
+                        result.response
+                        + "\n\nAviso: não consegui salvar este turno no histórico."
+                    ),
+                    action="history_warning",
+                    memories=result.memories,
+                    provider=result.provider,
+                )
+
+        return ChatResult(
+            response=result.response,
+            action=result.action,
+            memories=result.memories,
+            provider=result.provider,
+            conversation_id=conversation_id,
+        )
+
+    def _handle_message(
+        self, text: str, history: list[ConversationMessage]
+    ) -> ChatResult:
         if text == "/help":
             return ChatResult(
                 "Comandos disponíveis:\n"
@@ -247,7 +295,14 @@ class JarvisCore:
 
         relevant_memories = self.memory.search(text, limit=5)
         try:
-            response = self.provider.generate_reply(text, relevant_memories)
+            generate_with_history = getattr(
+                self.provider, "generate_reply_with_history", None
+            )
+            if callable(generate_with_history):
+                response = generate_with_history(text, relevant_memories, history)
+            else:
+                # Keep compatibility with third-party providers implementing v0.3.
+                response = self.provider.generate_reply(text, relevant_memories)
         except ProviderError as exc:
             return ChatResult(
                 response=f"Não consegui consultar o modelo de IA: {exc}",
