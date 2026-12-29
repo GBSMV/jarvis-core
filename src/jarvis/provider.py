@@ -133,7 +133,7 @@ class OpenAICompatibleProvider:
         payload = {
             "model": self.model,
             "messages": self._messages(message, memories, history),
-            "max_tokens": self.max_tokens,
+            "max_completion_tokens": self.max_tokens,
         }
         request = Request(
             f"{self.base_url}/chat/completions",

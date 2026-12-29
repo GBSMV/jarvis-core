@@ -26,14 +26,14 @@ O diagnóstico valida a configuração local, não chama a internet e nunca impr
 
 ## 3. Ativar um provedor real (configuração supervisionada)
 
-O adaptador atual aceita serviços que implementem o formato **Chat Completions**. Um responsável deve escolher o serviço, verificar os termos, idade mínima, privacidade, região e custos, e administrar a credencial. O JARVIS não herda o acesso nem os créditos de uma assinatura do ChatGPT.
+O primeiro serviço escolhido para integração é a **OpenAI API**, usando o endpoint oficial Chat Completions. Os Termos da OpenAI exigem autorização do pai/mãe ou responsável para usuários menores de 18 anos. O responsável deve administrar a conta, a cobrança e a chave. O JARVIS não herda o acesso nem os créditos de uma assinatura do ChatGPT.
 
 Depois de o responsável fornecer os valores aprovados, execute **na mesma sessão do Termux** os comandos abaixo, substituindo os dois campos de exemplo pelos valores oficiais do serviço escolhido:
 
 ```bash
 export JARVIS_AI_PROVIDER="openai-compatible"
-export JARVIS_AI_BASE_URL="https://ENDPOINT-OFICIAL/v1"
-export JARVIS_AI_MODEL="ID-DO-MODELO"
+export JARVIS_AI_BASE_URL="https://api.openai.com/v1"
+export JARVIS_AI_MODEL="gpt-6-luna"
 export JARVIS_AI_MAX_TOKENS="300"
 read -r -s -p "Credencial da API: " JARVIS_AI_API_KEY
 printf '\n'
@@ -41,11 +41,11 @@ export JARVIS_AI_API_KEY
 jarvis doctor
 ```
 
-O campo `JARVIS_AI_BASE_URL` deve ser o endereço HTTPS oficial terminado na parte da API indicada pelo serviço. O adaptador acrescenta `/chat/completions`. Não use URLs recebidas de desconhecidos.
+Para esta integração, use exatamente `https://api.openai.com/v1` e o identificador `gpt-6-luna`. O adaptador acrescenta `/chat/completions`. Não altere o endpoint para um endereço recebido de terceiros.
 
 O comando `read` evita colocar a credencial diretamente no histórico de comandos. Mesmo assim, trate-a como senha: não a envie pelo ChatGPT, não a coloque em capturas de tela, não a salve no GitHub e não compartilhe o terminal enquanto ela estiver configurada.
 
-O valor de `300` limita a quantidade de tokens de saída solicitada por resposta; **não é um limite de cobrança**. O serviço pode cobrar também pela entrada e pelo contexto enviado. O responsável deve verificar limites de uso e cobrança diretamente no serviço.
+O valor configurado em `JARVIS_AI_MAX_TOKENS` limita a quantidade de tokens de conclusão solicitada por resposta; **não é um limite de cobrança**. O adaptador envia esse valor como `max_completion_tokens`, parâmetro atual recomendado pela documentação do Chat Completions. O serviço pode cobrar também pela entrada e pelo contexto enviado. O responsável deve verificar limites de uso e cobrança diretamente no serviço.
 
 Se o diagnóstico disser que a configuração local é válida, isso ainda não confirma que a credencial, o modelo ou a rede funcionam. O teste real ocorre quando uma mensagem é enviada.
 

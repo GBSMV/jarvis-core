@@ -115,7 +115,7 @@ As configurações são lidas de variáveis de ambiente. O projeto não carrega 
 | JARVIS_AI_TIMEOUT_SECONDS | 30 | Tempo limite por solicitação, de 5 a 180 segundos |
 | JARVIS_AI_MAX_TOKENS | 700 | Limite de tokens de resposta enviado ao serviço, de 1 a 4000 |
 
-A seleção remota exige URL-base, modelo e chave. O limite de tokens controla o tamanho máximo solicitado para a resposta, mas não é um teto financeiro garantido. O serviço escolhido pode cobrar pelo uso e impor requisitos próprios de idade, região e conta. O plano ChatGPT não fornece automaticamente uma chave de API para o JARVIS. Revise termos, privacidade e custos com um responsável antes de ativar um serviço remoto. O modo mock funciona sem rede e permanece como padrão.
+O adaptador envia o limite de saída como `max_completion_tokens`, parâmetro atual da API Chat Completions. A seleção remota exige URL-base, modelo e chave. O limite de tokens controla o tamanho máximo solicitado para a resposta, mas não é um teto financeiro garantido. O serviço escolhido pode cobrar pelo uso e impor requisitos próprios de idade, região e conta. O plano ChatGPT não fornece automaticamente uma chave de API para o JARVIS. Revise termos, privacidade e custos com um responsável antes de ativar um serviço remoto. O modo mock funciona sem rede e permanece como padrão.
 
 ## Estrutura
 

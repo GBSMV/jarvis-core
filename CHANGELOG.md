@@ -4,6 +4,8 @@ Notable project changes are recorded here.
 
 ## [0.3.0] — 2026-12-29 (em desenvolvimento)
 
+- Updated the Chat Completions adapter to send `max_completion_tokens`, avoiding the deprecated `max_tokens` parameter rejected by some reasoning models.
+
 - Added `jarvis doctor` for offline provider configuration checks without printing API credentials.
 - Added a supervised Android/Termux setup guide and tests for configuration diagnostics and secret redaction.
 
