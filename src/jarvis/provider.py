@@ -46,6 +46,7 @@ class OpenAICompatibleProvider:
     name = "openai-compatible"
     _MAX_RESPONSE_BYTES = 1_000_000
     _MAX_REPLY_CHARACTERS = 24_000
+    _MAX_PROMPT_CHARACTERS = 16_000
 
     def __init__(
         self,
@@ -99,6 +100,10 @@ class OpenAICompatibleProvider:
         ]
 
     def generate_reply(self, message: str, memories: Sequence[Memory]) -> str:
+        if not isinstance(message, str) or not message.strip():
+            raise ProviderError("A mensagem enviada ao provedor está vazia ou inválida.")
+        if len(message) > self._MAX_PROMPT_CHARACTERS:
+            raise ProviderError("A mensagem excedeu o limite de contexto permitido.")
         payload = {
             "model": self.model,
             "messages": self._messages(message, memories),
