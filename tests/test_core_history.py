@@ -16,8 +16,9 @@ class HistoryAwareProvider:
     def generate_reply_with_history(self, message, memories, history):
         del memories
         self.histories.append(list(history))
-        previous = history[-1].content if history else "sem histórico"
-        return f"Você disse antes: {previous}"
+        if history:
+            return f"Você disse antes: {history[-1].content}"
+        return f"reply: {message}"
 
 
 def test_core_persists_turns_and_supplies_previous_context(tmp_path):
@@ -30,6 +31,7 @@ def test_core_persists_turns_and_supplies_previous_context(tmp_path):
     second = core.handle_message("Como eu chamei meu projeto?", conversation_id="gabriel")
 
     assert first.conversation_id == "gabriel"
+    assert first.response == "reply: Meu projeto se chama JARVIS."
     assert second.conversation_id == "gabriel"
     assert second.response == "Você disse antes: reply: Meu projeto se chama JARVIS."
     assert len(provider.histories) == 2
