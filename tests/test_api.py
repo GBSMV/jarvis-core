@@ -38,8 +38,11 @@ def call_api(
     return int(captured["status"].split()[0]), json.loads(response.decode("utf-8"))
 
 
-def test_api_health_memory_and_chat(tmp_path, monkeypatch):
+def test_api_health_memory_chat_and_conversation_history(tmp_path, monkeypatch):
     monkeypatch.setenv("JARVIS_DB_PATH", str(tmp_path / "api.db"))
+    monkeypatch.setenv(
+        "JARVIS_CONVERSATIONS_DB_PATH", str(tmp_path / "conversations.db")
+    )
     monkeypatch.delenv("JARVIS_API_KEY", raising=False)
 
     import jarvis.api as api_module
@@ -50,6 +53,7 @@ def test_api_health_memory_and_chat(tmp_path, monkeypatch):
     assert status == 200
     assert health["mode"] == "simulated"
     assert health["version"] == "0.3.0"
+    assert health["conversation_history"] == "sqlite"
 
     status, saved = call_api(
         api_module,
@@ -93,17 +97,60 @@ def test_api_health_memory_and_chat(tmp_path, monkeypatch):
     assert export["schema_version"] == 2
     assert export["memories"][0]["status"] == "archived"
 
-    status, reply = call_api(api_module, "POST", "/chat", {"message": "/recall JARVIS"})
+    status, first = call_api(
+        api_module,
+        "POST",
+        "/chat",
+        {"message": "/recall JARVIS", "conversation_id": "api-session"},
+    )
     assert status == 200
-    assert "Não encontrei" in reply["response"]
+    assert "Não encontrei" in first["response"]
+    assert first["conversation_id"] == "api-session"
 
-    status, deleted = call_api(api_module, "DELETE", "/memories/project")
+    status, second = call_api(
+        api_module,
+        "POST",
+        "/chat",
+        {"message": "Oi, JARVIS.", "conversation_id": "api-session"},
+    )
+    assert status == 200
+    assert second["conversation_id"] == "api-session"
+
+    status, transcript = call_api(api_module, "GET", "/conversations/api-session")
+    assert status == 200
+    assert transcript["count"] == 4
+    assert [item["role"] for item in transcript["messages"]] == [
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+    ]
+
+    status, listing = call_api(api_module, "GET", "/conversations")
+    assert status == 200
+    assert listing["count"] == 1
+    assert listing["conversations"][0]["id"] == "api-session"
+
+    status, deleted = call_api(api_module, "DELETE", "/conversations/api-session")
     assert status == 200
     assert deleted["deleted"] is True
+
+    status, missing = call_api(api_module, "GET", "/conversations/api-session")
+    assert status == 404
+    assert missing["detail"] == "Conversation not found."
+
+    status, deleted_memory = call_api(
+        api_module, "DELETE", "/memories/project"
+    )
+    assert status == 200
+    assert deleted_memory["deleted"] is True
 
 
 def test_api_key_protects_write_and_chat_endpoints(tmp_path, monkeypatch):
     monkeypatch.setenv("JARVIS_DB_PATH", str(tmp_path / "protected.db"))
+    monkeypatch.setenv(
+        "JARVIS_CONVERSATIONS_DB_PATH", str(tmp_path / "protected-conversations.db")
+    )
     monkeypatch.setenv("JARVIS_API_KEY", "test-secret")
 
     import jarvis.api as api_module
@@ -126,10 +173,14 @@ def test_api_key_protects_write_and_chat_endpoints(tmp_path, monkeypatch):
     )
     assert status == 200
     assert reply["provider"] == "mock"
+    assert reply["conversation_id"]
 
 
 def test_api_rejects_invalid_payloads_and_unknown_routes(tmp_path, monkeypatch):
     monkeypatch.setenv("JARVIS_DB_PATH", str(tmp_path / "validation.db"))
+    monkeypatch.setenv(
+        "JARVIS_CONVERSATIONS_DB_PATH", str(tmp_path / "validation-conversations.db")
+    )
     monkeypatch.delenv("JARVIS_API_KEY", raising=False)
 
     import jarvis.api as api_module
@@ -139,6 +190,15 @@ def test_api_rejects_invalid_payloads_and_unknown_routes(tmp_path, monkeypatch):
     status, error = call_api(api_module, "POST", "/chat", {"message": ""})
     assert status == 422
     assert "message" in error["detail"]
+
+    status, error = call_api(
+        api_module,
+        "POST",
+        "/chat",
+        {"message": "oi", "conversation_id": "../outside"},
+    )
+    assert status == 422
+    assert "conversation_id" in error["detail"]
 
     status, error = call_api(
         api_module,
