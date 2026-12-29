@@ -48,6 +48,10 @@ Todos os comandos abaixo são executados dentro do chat.
 | \`/restore chave\` | Reativa uma lembrança arquivada |
 | \`/forget chave\` | Apaga permanentemente uma lembrança |
 | \`/export caminho.json\` | Exporta um backup JSON sem sobrescrever arquivos existentes |
+| \`/history\` | Mostra as mensagens da conversa atual |
+| \`/new-chat\` | Inicia uma nova conversa |
+| \`/conversations\` | Lista conversas salvas |
+| \`/use id\` | Retoma uma conversa pelo identificador |
 | \`/exit\` | Encerra o chat |
 
 Categorias aceitas: \`fact\`, \`preference\`, \`project\`, \`episode\`, \`procedure\` e \`note\`. A importância vai de 1 a 5. Lembranças antigas são migradas como \`note\`, origem \`legacy\` e importância 3; nenhuma categoria é adivinhada.
@@ -67,6 +71,9 @@ jarvis serve
 
 Por padrão, a API fica em \`http://127.0.0.1:8000\`. Esta versão não oferece a página automática \`/docs\`; os endpoints são:
 
+| \`GET\` | \`/conversations\` | Lista conversas salvas |
+| \`GET\` | \`/conversations/{id}\` | Recupera as mensagens de uma conversa |
+| \`DELETE\` | \`/conversations/{id}\` | Apaga uma conversa e seu histórico |
 | Método | Rota | Função |
 |---|---|---|
 | \`GET\` | \`/health\` | Estado do serviço; não exige chave |
