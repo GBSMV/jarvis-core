@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+from uuid import uuid4
 from wsgiref.simple_server import make_server
 
 from jarvis import __version__
 from jarvis.config import Settings
+from jarvis.conversations import ConversationStore
 from jarvis.core import JarvisCore
 from jarvis.memory import MemoryStore
 from jarvis.provider import build_provider
@@ -15,9 +17,18 @@ from jarvis.provider import build_provider
 def run_chat() -> None:
     settings = Settings.from_env()
     provider = build_provider(settings)
-    core = JarvisCore(MemoryStore(settings.db_path), provider=provider)
+    conversations = ConversationStore(settings.conversations_db_path)
+    core = JarvisCore(
+        MemoryStore(settings.db_path),
+        provider=provider,
+        conversations=conversations,
+    )
+    conversation_id = "main"
     print(f"JARVIS Core v{__version__} — provedor: {provider.name}")
-    print("Digite /help para ver os comandos ou /exit para sair.")
+    print(
+        "Digite /help para ver os comandos, /history para ver esta conversa, "
+        "/new-chat para iniciar outra ou /exit para sair."
+    )
     while True:
         try:
             message = input("\nVocê> ").strip()
@@ -27,7 +38,46 @@ def run_chat() -> None:
         if message.lower() in {"/exit", "/quit"}:
             print("Até a próxima.")
             break
-        result = core.handle_message(message)
+        if message == "/new-chat":
+            conversation_id = uuid4().hex
+            print(f"Nova conversa iniciada: {conversation_id}")
+            continue
+        if message == "/history":
+            history = conversations.get_messages(conversation_id, limit=40)
+            if not history:
+                print("JARVIS> Ainda não há mensagens nesta conversa.")
+            else:
+                for item in history:
+                    speaker = "Você" if item.role == "user" else "JARVIS"
+                    print(f"{speaker}> {item.content}")
+            continue
+        if message == "/conversations":
+            items = conversations.list_recent(limit=20)
+            if not items:
+                print("JARVIS> Ainda não há conversas salvas.")
+            else:
+                for item in items:
+                    title = item.title or "(sem título)"
+                    print(
+                        f"- {item.id} | {item.message_count} mensagens | "
+                        f"{title}"
+                    )
+            continue
+        if message.startswith("/use "):
+            selected = message[len("/use ") :].strip()
+            try:
+                selected = conversations.validate_id(selected)
+            except ValueError as exc:
+                print(f"JARVIS> {exc}")
+                continue
+            if not conversations.exists(selected):
+                print("JARVIS> Não encontrei essa conversa.")
+                continue
+            conversation_id = selected
+            print(f"Conversa ativa: {conversation_id}")
+            continue
+
+        result = core.handle_message(message, conversation_id=conversation_id)
         print(f"JARVIS> {result.response}")
 
 
