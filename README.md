@@ -105,7 +105,7 @@ As configurações são lidas de variáveis de ambiente. O projeto não carrega 
 |---|---|---|
 | JARVIS_DB_PATH | data/jarvis.db | Caminho do banco de memória pessoal |
 | JARVIS_CONVERSATIONS_DB_PATH | data/conversations.db | Caminho separado do histórico de conversas |
-| JARVIS_HOST | 127.0.0.1 | Endereço local da API |
+| JARVIS_HOST | 127.0.0.1 | Loopback por padrão; IP privado RFC1918 do A30 exige chave forte |
 | JARVIS_PORT | 8000 | Porta HTTP |
 | JARVIS_API_KEY | vazio | Quando definida, exige X-API-Key em todas as rotas, exceto /health |
 | JARVIS_AI_PROVIDER | mock | mock, openai-compatible ou llama.cpp (local-only) |
@@ -145,7 +145,7 @@ docs/             arquitetura, pesquisa e roadmap
 
 ## Segurança e privacidade
 
-O servidor HTTP usa \`wsgiref\`, adequado ao protótipo local, não a uma implantação pública de produção. Mantenha a API em \`127.0.0.1\`; não a exponha diretamente à internet. O banco SQLite guarda texto sem criptografia nesta versão. Não salve senhas, tokens, dados bancários ou informações altamente sensíveis. Para acesso por outros dispositivos no futuro, primeiro será necessário implementar autenticação forte, HTTPS e regras de rede.
+O servidor HTTP usa \`wsgiref\`, adequado ao protótipo local, não a uma implantação pública de produção. Mantenha a API em \`127.0.0.1\` quando não estiver usando o M54. O modo LAN aceita somente IP privado RFC1918 específico e exige chave forte; ele usa HTTP sem TLS e deve ser usado apenas em Wi-Fi doméstico confiável. Nunca exponha a API à internet. O banco SQLite guarda texto sem criptografia nesta versão. Não salve senhas, tokens, dados bancários ou informações altamente sensíveis. Para acesso por outros dispositivos no futuro, primeiro será necessário implementar autenticação forte, HTTPS e regras de rede.
 
 O repositório deve permanecer sem chaves de API e outros segredos. Configure credenciais apenas no ambiente de execução.
 
