@@ -2,7 +2,7 @@
 
 ## Estado da implementação
 
-A versão em desenvolvimento é a **v0.3.0**. O núcleo pode usar o provedor simulado por padrão ou um serviço remoto configurado que implemente o formato de Chat Completions. A conexão real depende de credenciais e de um modelo fornecidos pelo operador; não há credenciais no repositório.
+A versão em desenvolvimento prepara três modos: provedor simulado por padrão, serviço remoto compatível com Chat Completions e servidor local llama.cpp. O provedor local aceita apenas loopback HTTP e não exige chave por padrão. A integração local não altera a memória nem o histórico SQLite.
 
 ## Fluxo principal
 
@@ -79,3 +79,8 @@ Nenhum comando recebido é executado no sistema operacional. Ferramentas futuras
 - A busca é lexical; não entende sinônimos ou relações semânticas.
 - A validação do banco real e a estabilidade contínua ainda precisam ser confirmadas no Android A30.
 - Pesquisa na internet, voz, wake word, notificações e tarefas em segundo plano ainda não estão implementadas.
+
+
+### Inferência local no A30
+
+O adaptador LlamaCppProvider envia Chat Completions para um servidor llama.cpp em localhost. A configuração bloqueia URLs que não sejam loopback, reduzindo o risco de enviar o contexto pessoal a um host arbitrário. O servidor do modelo deve permanecer em 127.0.0.1. O M54 não executa inferência; o acesso futuro do aplicativo pela rede é separado e exigirá autenticação e proteção próprias.
