@@ -136,7 +136,7 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
                 "name": "JARVIS Core",
                 "version": __version__,
                 "provider": jarvis.provider.name,
-                "mode": "simulated" if jarvis.provider.name == "mock" else "remote",
+                "mode": (\n                    "simulated" if jarvis.provider.name == "mock"\n                    else "local" if jarvis.provider.name == "llama.cpp"\n                    else "remote"\n                ),
                 "conversation_history": "sqlite",
             },
         )
