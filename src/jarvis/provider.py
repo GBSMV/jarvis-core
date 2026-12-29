@@ -1,6 +1,6 @@
 """Language-model provider contracts and HTTP adapters.
 
-The HTTP adapter uses only Python's standard library so it can run in Termux.
+The HTTP adapters use only Python's standard library so they can run in Termux.
 """
 
 from __future__ import annotations
@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from typing import Protocol, Sequence
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from jarvis.config import Settings
@@ -56,23 +57,33 @@ class OpenAICompatibleProvider:
     _MAX_RESPONSE_BYTES = 1_000_000
     _MAX_REPLY_CHARACTERS = 24_000
     _MAX_PROMPT_CHARACTERS = 16_000
+    _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
     def __init__(
         self,
         *,
-        api_key: str,
+        api_key: str | None,
         base_url: str,
         model: str,
         timeout_seconds: int = 30,
         max_tokens: int = 700,
     ) -> None:
-        if not api_key.strip():
-            raise ValueError("An API key is required for the selected provider.")
         if not base_url.strip():
             raise ValueError("A provider base URL is required.")
         if not model.strip():
             raise ValueError("A model name is required.")
-        self.api_key = api_key.strip()
+        parsed = urlsplit(base_url.strip())
+        is_local_http = (
+            parsed.scheme == "http"
+            and parsed.hostname is not None
+            and parsed.hostname.casefold() in self._LOCAL_HOSTS
+        )
+        if not api_key or not api_key.strip():
+            if not is_local_http:
+                raise ValueError("An API key is required for remote providers.")
+            self.api_key = None
+        else:
+            self.api_key = api_key.strip()
         self.base_url = base_url.rstrip("/")
         self.model = model.strip()
         self.timeout_seconds = timeout_seconds
@@ -135,15 +146,17 @@ class OpenAICompatibleProvider:
             "messages": self._messages(message, memories, history),
             "max_completion_tokens": self.max_tokens,
         }
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "jarvis-core/0.4.0",
+        }
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
         request = Request(
             f"{self.base_url}/chat/completions",
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-                "Accept": "application/json",
-                "User-Agent": "jarvis-core/0.3.0",
-            },
+            headers=headers,
             method="POST",
         )
 
@@ -184,6 +197,12 @@ class OpenAICompatibleProvider:
         return reply.strip()
 
 
+class LlamaCppProvider(OpenAICompatibleProvider):
+    """Local-only llama.cpp adapter; API keys are optional."""
+
+    name = "llama.cpp"
+
+
 def build_provider(settings: Settings) -> AIProvider:
     """Create the configured provider, keeping the mock as the safe default."""
     if settings.ai_provider == "mock":
@@ -191,6 +210,14 @@ def build_provider(settings: Settings) -> AIProvider:
     if settings.ai_provider == "openai-compatible":
         return OpenAICompatibleProvider(
             api_key=settings.ai_api_key or "",
+            base_url=settings.ai_base_url or "",
+            model=settings.ai_model or "",
+            timeout_seconds=settings.ai_timeout_seconds,
+            max_tokens=settings.ai_max_tokens,
+        )
+    if settings.ai_provider == "llama.cpp":
+        return LlamaCppProvider(
+            api_key=settings.ai_api_key,
             base_url=settings.ai_base_url or "",
             model=settings.ai_model or "",
             timeout_seconds=settings.ai_timeout_seconds,
