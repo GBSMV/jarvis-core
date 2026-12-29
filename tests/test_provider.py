@@ -92,14 +92,11 @@ def test_provider_sanitizes_http_authentication_errors(monkeypatch):
         model="example-model",
     )
 
-    with pytest.raises(ProviderError, match="credencial"):
+    with pytest.raises(ProviderError, match="credencial") as error:
         provider.generate_reply("Oi.", [])
 
-    try:
-        provider.generate_reply("Oi.", [])
-    except ProviderError as exc:
-        assert "do-not-leak" not in str(exc)
-        assert "secret response body" not in str(exc)
+    assert "do-not-leak" not in str(error.value)
+    assert "secret response body" not in str(error.value)
 
 
 def test_provider_rejects_malformed_response(monkeypatch):
@@ -155,3 +152,13 @@ def test_local_http_provider_url_is_allowed(monkeypatch):
     monkeypatch.setenv("JARVIS_AI_BASE_URL", "http://localhost:1234/v1")
     monkeypatch.setenv("JARVIS_AI_MODEL", "local-model")
     assert Settings.from_env().ai_base_url == "http://localhost:1234/v1"
+
+
+def test_provider_rejects_oversized_prompt():
+    provider = OpenAICompatibleProvider(
+        api_key="test-secret",
+        base_url="https://api.example.test/v1",
+        model="example-model",
+    )
+    with pytest.raises(ProviderError, match="limite de contexto"):
+        provider.generate_reply("x" * 16_001, [])
