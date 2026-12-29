@@ -8,9 +8,11 @@ from dataclasses import asdict
 from http import HTTPStatus
 from typing import Any, Callable
 from urllib.parse import parse_qs, unquote
+from uuid import uuid4
 
 from jarvis import __version__
 from jarvis.config import Settings
+from jarvis.conversations import ConversationStore
 from jarvis.core import JarvisCore
 from jarvis.memory import MemoryStore
 from jarvis.provider import build_provider
@@ -18,7 +20,12 @@ from jarvis.provider import build_provider
 
 settings = Settings.from_env()
 memory_store = MemoryStore(settings.db_path)
-jarvis = JarvisCore(memory_store, provider=build_provider(settings))
+conversation_store = ConversationStore(settings.conversations_db_path)
+jarvis = JarvisCore(
+    memory_store,
+    provider=build_provider(settings),
+    conversations=conversation_store,
+)
 
 _MAX_BODY_BYTES = 16_384
 _JSON_HEADERS = [
@@ -130,6 +137,7 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
                 "version": __version__,
                 "provider": jarvis.provider.name,
                 "mode": "simulated" if jarvis.provider.name == "mock" else "remote",
+                "conversation_history": "sqlite",
             },
         )
 
@@ -143,13 +151,23 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
             )
         try:
             payload = _read_json(environ)
+            unknown = set(payload) - {"message", "conversation_id"}
+            if unknown:
+                raise ValueError("Unknown field(s): " + ", ".join(sorted(unknown)) + ".")
             message = _text_field(payload, "message", 4000)
+            conversation_id = payload.get("conversation_id")
+            if conversation_id is None:
+                conversation_id = uuid4().hex
+            else:
+                if not isinstance(conversation_id, str):
+                    raise ValueError("'conversation_id' must be a string.")
+                conversation_id = ConversationStore.validate_id(conversation_id)
         except OverflowError as exc:
             return _error(start_response, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, str(exc))
         except ValueError as exc:
             return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
 
-        result = jarvis.handle_message(message)
+        result = jarvis.handle_message(message, conversation_id=conversation_id)
         return _json_response(
             start_response,
             HTTPStatus.OK,
@@ -157,8 +175,72 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
                 "response": result.response,
                 "action": result.action,
                 "provider": result.provider,
+                "conversation_id": result.conversation_id,
                 "memories": [asdict(item) for item in result.memories],
             },
+        )
+
+    if path == "/conversations":
+        if method != "GET":
+            return _error(
+                start_response,
+                HTTPStatus.METHOD_NOT_ALLOWED,
+                "Method not allowed.",
+                [("Allow", "GET")],
+            )
+        query = parse_qs(str(environ.get("QUERY_STRING", "")), keep_blank_values=True)
+        try:
+            limit = int(query.get("limit", ["50"])[0])
+            items = conversation_store.list_recent(limit=limit)
+        except ValueError as exc:
+            return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
+        return _json_response(
+            start_response,
+            HTTPStatus.OK,
+            {"count": len(items), "conversations": [asdict(item) for item in items]},
+        )
+
+    conversation_prefix = "/conversations/"
+    if path.startswith(conversation_prefix):
+        conversation_id = unquote(path[len(conversation_prefix) :]).strip()
+        try:
+            conversation_id = ConversationStore.validate_id(conversation_id)
+        except ValueError as exc:
+            return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
+
+        if method == "GET":
+            if not conversation_store.exists(conversation_id):
+                return _error(start_response, HTTPStatus.NOT_FOUND, "Conversation not found.")
+            query = parse_qs(str(environ.get("QUERY_STRING", "")), keep_blank_values=True)
+            try:
+                limit = int(query.get("limit", ["100"])[0])
+                messages = conversation_store.get_messages(conversation_id, limit=limit)
+            except ValueError as exc:
+                return _error(start_response, HTTPStatus.UNPROCESSABLE_ENTITY, str(exc))
+            return _json_response(
+                start_response,
+                HTTPStatus.OK,
+                {
+                    "conversation_id": conversation_id,
+                    "count": len(messages),
+                    "messages": [asdict(item) for item in messages],
+                },
+            )
+
+        if method == "DELETE":
+            if not conversation_store.delete(conversation_id):
+                return _error(start_response, HTTPStatus.NOT_FOUND, "Conversation not found.")
+            return _json_response(
+                start_response,
+                HTTPStatus.OK,
+                {"deleted": True, "conversation_id": conversation_id},
+            )
+
+        return _error(
+            start_response,
+            HTTPStatus.METHOD_NOT_ALLOWED,
+            "Method not allowed.",
+            [("Allow", "GET, DELETE")],
         )
 
     if path == "/memories/export":
