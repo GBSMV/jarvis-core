@@ -71,13 +71,13 @@ jarvis serve
 
 Por padrão, a API fica em \`http://127.0.0.1:8000\`. Esta versão não oferece a página automática \`/docs\`; os endpoints são:
 
-| \`GET\` | \`/conversations\` | Lista conversas salvas |
-| \`GET\` | \`/conversations/{id}\` | Recupera as mensagens de uma conversa |
-| \`DELETE\` | \`/conversations/{id}\` | Apaga uma conversa e seu histórico |
 | Método | Rota | Função |
 |---|---|---|
 | \`GET\` | \`/health\` | Estado do serviço; não exige chave |
-| \`POST\` | \`/chat\` | Envia uma mensagem ao núcleo |
+| \`POST\` | \`/chat\` | Envia uma mensagem; aceita e devolve `conversation_id` |
+| \`GET\` | \`/conversations\` | Lista conversas salvas |
+| \`GET\` | \`/conversations/{id}\` | Recupera as mensagens de uma conversa |
+| \`DELETE\` | \`/conversations/{id}\` | Apaga uma conversa e seu histórico |
 | \`GET\` | \`/memories\` | Lista; aceita \`q\`, \`kind\`, \`limit\`, \`include_archived\` e \`include_expired\` |
 | \`POST\` | \`/memories\` | Salva com \`key\`, \`value\` e metadados opcionais |
 | \`GET\` | \`/memories/{key}\` | Consulta uma lembrança |
