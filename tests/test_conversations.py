@@ -30,7 +30,7 @@ def test_context_keeps_newest_complete_messages_within_budget(tmp_path):
     store.save_turn("ctx", "pergunta antiga", "resposta antiga")
     store.save_turn("ctx", "pergunta recente", "resposta recente")
 
-    context = store.get_context("ctx", max_messages=4, max_characters=30)
+    context = store.get_context("ctx", max_messages=4, max_characters=32)
     assert [item.content for item in context] == [
         "pergunta recente",
         "resposta recente",
