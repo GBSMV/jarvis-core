@@ -117,7 +117,8 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
     method = str(environ.get("REQUEST_METHOD", "GET")).upper()
     path = str(environ.get("PATH_INFO", "/")) or "/"
 
-    if not (method == "GET" and path == "/health") and not _authorized(environ):
+    is_health_check = method == "GET" and path == "/health"
+    if (settings.api_key is not None or not is_health_check) and not _authorized(environ):
         return _error(start_response, HTTPStatus.UNAUTHORIZED, "Invalid or missing API key.")
 
     if path == "/health":

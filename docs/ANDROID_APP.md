@@ -1,60 +1,94 @@
-# JARVIS Android — primeira versão
+# JARVIS Android — cliente móvel
 
-## Objetivo
+## Arquitetura
 
-O aplicativo Android é uma interface para o JARVIS Core, não uma segunda implementação do cérebro. O Core continua responsável por conversa, provedor de IA, memória pessoal e histórico persistente. O app cuida da experiência móvel.
+O aplicativo Android é somente a interface. O Galaxy A30 mantém o modelo Qwen, o servidor llama.cpp, o JARVIS Core, a memória pessoal e o histórico SQLite. O Galaxy M54 é apenas cliente e não executa inferência.
 
-## O que esta versão faz
+## Recursos do aplicativo
 
-- Interface nativa Android em tema escuro.
-- Envio e recebimento de mensagens pela API local do Core.
-- Retomada da última conversa usada.
-- Listagem e abertura do histórico persistido pelo Core.
-- Criação de uma nova conversa.
-- Verificação da conexão e indicação do provedor ativo.
-- Configuração do endereço local da API.
+- Chat nativo em tema escuro.
+- Envio e recebimento de mensagens pelo Core.
+- Retomada da última conversa.
+- Listagem e abertura do histórico.
+- Criação de nova conversa.
+- Indicador de conexão e provedor.
+- Configuração do endereço do Core e chave de acesso para conexão pela rede local.
 
-O aplicativo não incorpora Python, não contém um modelo de IA local e não substitui o processo do Core no Termux.
+O app não incorpora Python nem modelo de IA.
 
-## Requisitos no A30
+## Conexão no mesmo aparelho
 
-- Android 8.0 ou superior (o Galaxy A30 com Android 11 é compatível).
-- JARVIS Core instalado no Termux.
-- O servidor do Core deve permanecer em execução enquanto o app estiver sendo usado.
+O padrão continua sendo `http://127.0.0.1:8000`. Nesse caso, a API pode permanecer sem chave, pois só aceita conexões de loopback.
 
-No Termux, execute:
+## Conexão do M54 ao A30 pela rede Wi-Fi
 
-```bash
-cd ~/jarvis-core
-source .venv/bin/activate
-jarvis serve
-```
+A conexão remota nesta versão é destinada somente a uma rede Wi-Fi doméstica confiável. O transporte é HTTP sem criptografia; portanto, não use rede pública/compartilhada e não configure encaminhamento de portas no roteador. Uma evolução futura deve substituir este modo por transporte TLS autenticado.
 
-O servidor usa por padrão `http://127.0.0.1:8000`. Abra o app JARVIS no mesmo celular. O app não faz chamadas a servidores externos nesta versão: o endereço configurável é validado para aceitar apenas localhost.
+1. Conecte A30 e M54 à mesma rede Wi-Fi.
+2. No A30, descubra o endereço IPv4 da interface Wi-Fi:
 
-## Modo de IA
+   ```bash
+   ip -4 addr show wlan0
+   ```
 
-O Core continua usando `mock` por padrão. Nesse modo, as respostas são simuladas e servem para testar a integração entre app e servidor. Para respostas de um modelo real, será necessário configurar no Core um provedor compatível, credenciais próprias e observar os termos, a idade mínima, a privacidade e os custos do serviço com um responsável. O app não pede nem armazena chaves de provedores de IA.
+   Use o endereço privado mostrado após `inet` (normalmente começa por `192.168.`, `10.` ou `172.16` a `172.31.`). Não use `127.0.0.1`.
+3. Gere uma chave forte no A30 e mantenha-a em arquivo privado do Termux:
+
+   ```bash
+   mkdir -p ~/.config/jarvis
+   chmod 700 ~/.config/jarvis
+   python - <<'PY'
+   from pathlib import Path
+   import secrets
+   path = Path.home() / ".config/jarvis/lan-key"
+   path.write_text(secrets.token_hex(32) + "\n", encoding="utf-8")
+   path.chmod(0o600)
+   print("Chave criada. Copie-a diretamente para as configurações do app; não a envie em chats.")
+   print(path.read_text(encoding="utf-8").strip())
+   PY
+   ```
+
+   A chave tem 64 caracteres hexadecimais. Não a compartilhe nem a coloque no GitHub.
+4. Na sessão do Termux que iniciará o Core, configure o IP exato do A30 e carregue a chave:
+
+   ```bash
+   export JARVIS_HOST="192.168.1.30"  # substitua pelo IP real do A30
+   export JARVIS_API_KEY="$(cat ~/.config/jarvis/lan-key)"
+   jarvis doctor
+   jarvis serve
+   ```
+
+   O Core rejeita endereço público, endereço curinga e chave com menos de 32 caracteres. O servidor fica vinculado apenas ao IP Wi-Fi informado; o modelo llama.cpp continua em `127.0.0.1:8081`.
+5. No M54, abra JARVIS → ⚙. Configure o endereço `http://IP-DO-A30:8000` e cole a chave no campo de acesso. O app aceita apenas loopback ou IPv4 privado RFC1918 e exige chave para IP da rede.
+
+A chave é armazenada no M54 criptografada com Android Keystore e enviada no cabeçalho `X-API-Key`. Todos os endpoints, inclusive `/health`, exigem a chave quando ela está configurada no Core.
+
+Se o IP do A30 mudar, atualize `JARVIS_HOST` e o endereço no app. Uma reserva DHCP no roteador pode evitar mudanças de IP, desde que seja feita pelo responsável pela rede.
+
+## Segurança: limites deste modo
+
+- HTTP na rede local não cifra mensagens nem cabeçalhos. A chave pode ser observada por alguém com capacidade de monitorar a rede Wi-Fi; use somente uma rede confiável.
+- Nunca use Wi-Fi público, nunca exponha a porta 8000 à internet e nunca crie encaminhamento de portas.
+- Não altere o servidor do modelo para escutar na rede. Ele deve continuar em `127.0.0.1:8081`.
+- O Core deve escutar no IP privado específico do A30, nunca em `0.0.0.0`.
+- O modo LAN exige chave de pelo menos 32 caracteres. Não envie a chave ao ChatGPT, e-mail ou mensagens.
+- O app guarda a chave criptografada com Android Keystore. A proteção depende da segurança do Android e não protege um aparelho comprometido.
+- Histórico e memória SQLite permanecem em texto simples no A30. Não armazene senhas ou dados altamente sensíveis.
 
 ## Gerar e instalar o APK sem computador
 
-O workflow **Android APK** compila o projeto no GitHub Actions e publica o arquivo `jarvis-debug-apk` como artefato da execução.
+O workflow **Android APK** compila o projeto no GitHub Actions e publica `jarvis-debug-apk` como artefato.
 
-1. Abra a aba **Actions** do repositório.
+1. Abra **Actions** no repositório.
 2. Entre na execução mais recente de **Android APK** que terminou com sucesso.
-3. Na seção **Artifacts**, toque em `jarvis-debug-apk` para baixar o arquivo.
-4. Extraia o ZIP e abra `app-debug.apk no Android para instalar.
+3. Em **Artifacts**, baixe `jarvis-debug-apk`.
+4. Extraia o ZIP e instale `app-debug.apk` no M54.
 
-O APK de depuração é destinado a testes e instalação manual. Uma versão de distribuição assinada será configurada separadamente, sem colocar chaves privadas no repositório.
+O APK de depuração é destinado a testes e instalação manual. Uma versão assinada para distribuição será configurada separadamente.
 
-## Limitações conhecidas
+## Limitações atuais
 
-- O servidor WSGI do Core é simples e deve continuar restrito a localhost.
-- O Android pode suspender o Termux em segundo plano conforme as configurações de bateria do aparelho.
-- O app não mantém um serviço permanente, não possui palavra de ativação, voz ou notificações nesta etapa.
-- A API local sem chave é adequada apenas para este uso em loopback; não exponha o servidor à rede.
-- O histórico e a memória continuam em bancos SQLite em texto simples gerenciados pelo Core.
-
-## Próximas evoluções possíveis
-
-Aprimorar estados vazios e erros, tela de memória, exclusão controlada de conversas, exportação, acessibilidade, testes em aparelho real e um mecanismo de inicialização mais confiável do Core. Voz, notificações e execução em segundo plano devem entrar somente após testes específicos de bateria, privacidade e estabilidade.
+- O servidor WSGI é um protótipo para uso doméstico/local, não um servidor de produção.
+- O Android pode suspender o Termux em segundo plano; o Core e o modelo precisam continuar ativos no A30.
+- O app ainda não inicia automaticamente os processos do Termux.
+- Voz, palavra de ativação, notificações e execução em segundo plano ainda não estão implementadas.

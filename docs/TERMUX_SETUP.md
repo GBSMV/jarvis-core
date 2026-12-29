@@ -33,8 +33,11 @@ A memória pessoal continua em data/jarvis.db e o histórico de conversas contin
 ## Segurança e privacidade
 
 - Mantenha o servidor do modelo em 127.0.0.1.
-- Mantenha a API do Core em 127.0.0.1 nesta etapa.
-- Não exponha portas do servidor ou do Core à internet.
+- Por padrão, mantenha a API do Core em 127.0.0.1.
+- Para o M54, use somente a seção LAN de `LOCAL_AI_A30.md`: IP privado Wi-Fi específico do A30 e chave forte.
+- Nunca use `0.0.0.0`, IP público, rede Wi-Fi pública ou encaminhamento de portas no roteador.
+- O modo LAN usa HTTP sem TLS; mensagens e chave não são criptografadas durante o trânsito. Use apenas Wi-Fi doméstico confiável.
+- Mantenha o servidor llama.cpp em 127.0.0.1:8081.
 - O histórico e a memória SQLite são armazenados em texto simples nesta versão. Não registre senhas, tokens ou informações altamente sensíveis.
 - O modelo local recebe o contexto selecionado pelo Core e o processa no próprio A30. Não é necessário enviar essas mensagens a um provedor remoto.
 - A conexão futura do M54 pela rede local exigirá autenticação e proteção adicionais; não altere o host para 0.0.0.0.

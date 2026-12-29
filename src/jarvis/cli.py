@@ -121,7 +121,13 @@ def run_server() -> None:
     settings = Settings.from_env()
     address = f"http://{settings.host}:{settings.port}"
     print(f"JARVIS Core API em {address} (Ctrl+C para encerrar).")
-    print("Servidor WSGI simples para uso local e testes; mantenha-o em localhost.")
+    if settings.host not in {"localhost", "127.0.0.1", "::1"}:
+        print(
+            "ATENÇÃO: acesso pela rede local ativo; use apenas Wi-Fi confiável. "
+            "HTTP não criptografa o tráfego."
+        )
+    else:
+        print("Servidor WSGI simples para uso local e testes; mantenha-o em localhost.")
     with make_server(settings.host, settings.port, app) as server:
         server.serve_forever()
 

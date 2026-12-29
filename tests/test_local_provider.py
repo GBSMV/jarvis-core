@@ -159,3 +159,25 @@ def test_llama_cpp_provider_rejects_oversized_current_message(monkeypatch):
 
     with pytest.raises(ProviderError, match="mensagem é grande demais"):
         provider.generate_reply("x" * 2401, [])
+
+
+def test_core_lan_binding_requires_private_ip_and_strong_api_key(monkeypatch):
+    monkeypatch.setenv("JARVIS_HOST", "192.168.1.30")
+    monkeypatch.delenv("JARVIS_API_KEY", raising=False)
+
+    with pytest.raises(ValueError, match="at least 32 characters"):
+        Settings.from_env()
+
+    monkeypatch.setenv("JARVIS_API_KEY", "a" * 32)
+    settings = Settings.from_env()
+    assert settings.host == "192.168.1.30"
+    assert settings.api_key == "a" * 32
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "192.0.2.10", "8.8.8.8", "192.168.1.999"])
+def test_core_rejects_wildcard_public_and_invalid_bind_addresses(monkeypatch, host):
+    monkeypatch.setenv("JARVIS_HOST", host)
+    monkeypatch.setenv("JARVIS_API_KEY", "a" * 64)
+
+    with pytest.raises(ValueError, match="private RFC1918 IPv4"):
+        Settings.from_env()

@@ -157,7 +157,10 @@ def test_api_key_protects_write_and_chat_endpoints(tmp_path, monkeypatch):
 
     api_module = importlib.reload(api_module)
 
-    status, health = call_api(api_module, "GET", "/health")
+    status, _ = call_api(api_module, "GET", "/health")
+    assert status == 401
+
+    status, health = call_api(api_module, "GET", "/health", api_key="test-secret")
     assert status == 200
     assert health["status"] == "ok"
 
