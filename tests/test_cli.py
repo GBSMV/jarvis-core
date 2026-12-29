@@ -1,5 +1,3 @@
-import pytest
-
 from jarvis.cli import run_doctor
 
 
