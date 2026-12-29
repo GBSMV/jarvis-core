@@ -13,11 +13,12 @@ from jarvis import __version__
 from jarvis.config import Settings
 from jarvis.core import JarvisCore
 from jarvis.memory import MemoryStore
+from jarvis.provider import build_provider
 
 
 settings = Settings.from_env()
 memory_store = MemoryStore(settings.db_path)
-jarvis = JarvisCore(memory_store)
+jarvis = JarvisCore(memory_store, provider=build_provider(settings))
 
 _MAX_BODY_BYTES = 16_384
 _JSON_HEADERS = [
@@ -128,7 +129,7 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> list[byt
                 "name": "JARVIS Core",
                 "version": __version__,
                 "provider": jarvis.provider.name,
-                "mode": "simulated",
+                "mode": "simulated" if jarvis.provider.name == "mock" else "remote",
             },
         )
 
