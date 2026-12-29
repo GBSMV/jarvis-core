@@ -2,11 +2,11 @@
 
 Assistente pessoal modular em desenvolvimento. O projeto está avançando por etapas testáveis, com execução leve no Android/Termux como requisito.
 
-## Estado atual — v0.2.0
+## Estado atual — v0.3.0 (em desenvolvimento)
 
-Inclui núcleo Python, memória pessoal estruturada em SQLite, migração automática da tabela antiga, interface de terminal, API HTTP local baseada na biblioteca padrão do Python, contrato para provedores de IA, provedor simulado e testes automatizados.
+Inclui núcleo Python, memória pessoal estruturada em SQLite, CLI, API WSGI local e um adaptador HTTP configurável para provedores compatíveis com o formato Chat Completions. O modo simulado continua sendo o padrão; o adaptador remoto só é ativado quando suas configurações são fornecidas explicitamente. A integração usa a biblioteca padrão do Python e não adiciona dependências de execução.
 
-**Ainda não inclui:** modelo de linguagem real, pesquisa na internet, base de conhecimento externo, voz, palavra de ativação, notificações, tarefas em segundo plano, controle de dispositivos ou autonomia para executar ações externas.
+**Ainda não inclui:** histórico persistente de conversas, pesquisa na internet, base de conhecimento externo, voz, palavra de ativação, notificações, tarefas em segundo plano, controle de dispositivos ou autonomia para executar ações externas.
 
 ## Requisitos
 
@@ -54,7 +54,7 @@ Categorias aceitas: \`fact\`, \`preference\`, \`project\`, \`episode\`, \`proced
 
 As datas de validade devem ser timestamps ISO 8601 com fuso horário. Lembranças arquivadas ou expiradas não são usadas na recuperação normal. A exportação inclui registros ativos, arquivados e expirados.
 
-**Memória controlada:** a gravação continua explícita. A v0.2.0 não salva automaticamente mensagens nem sugestões de IA.
+**Memória controlada:** a gravação continua explícita. A v0.3.0 não salva automaticamente mensagens nem sugestões de IA.
 
 ## API local
 
@@ -111,7 +111,7 @@ src/jarvis/
   core.py         orquestração e comandos de memória
   memory.py       memória pessoal estruturada em SQLite
   personality.py  princípios de comportamento
-  provider.py     contrato de provedor e modo simulado
+  provider.py     contrato, modo simulado e adaptador HTTP compatível
 tests/            testes automatizados
 docs/             arquitetura, pesquisa e roadmap
 \`\`\`
@@ -139,5 +139,9 @@ O repositório deve permanecer sem chaves de API e outros segredos. Configure cr
 - [Arquitetura de pesquisa e base de conhecimento (proposta)](docs/RESEARCH_ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Histórico de mudanças](CHANGELOG.md)
+
+**Custos e credenciais:** o JARVIS não inclui uma chave de API nem herda o acesso do plano ChatGPT. O serviço remoto escolhido pode cobrar pelo uso e ter requisitos próprios de idade, região e conta. Revise esses termos e custos com um responsável antes de ativar qualquer provedor; nunca compartilhe uma chave aqui ou a comite no Git. O modo `mock` permanece gratuito e funciona sem rede.
+
+O adaptador envia a mensagem atual e até cinco memórias recuperadas ao serviço configurado. Não existe histórico persistente de conversa nesta versão. O limite de tokens controla a resposta, mas não representa um teto monetário garantido pelo provedor.
 
 Este é um protótipo experimental. O roadmap descreve intenções, não funcionalidades já implementadas.
