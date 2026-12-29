@@ -36,7 +36,7 @@ export JARVIS_AI_BASE_URL="https://ENDPOINT-OFICIAL/v1"
 export JARVIS_AI_MODEL="ID-DO-MODELO"
 export JARVIS_AI_MAX_TOKENS="300"
 read -r -s -p "Credencial da API: " JARVIS_AI_API_KEY
-printf '\\n'
+printf '\n'
 export JARVIS_AI_API_KEY
 jarvis doctor
 ```
