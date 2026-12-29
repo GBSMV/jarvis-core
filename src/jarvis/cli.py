@@ -28,16 +28,22 @@ def run_doctor() -> int:
     if isinstance(provider, MockProvider):
         print("Provedor: mock (simulado)")
         print("Estado: núcleo pronto; nenhum modelo de linguagem está conectado.")
-        print("Para usar IA real, um responsável deve configurar um serviço compatível.")
+        print("Para usar IA real, configure um servidor local ou serviço compatível.")
         return 0
 
     print(f"Provedor: {provider.name}")
     print(f"Modelo: {settings.ai_model}")
-    print("Credencial: presente (conteúdo oculto)")
-    print("Endpoint: configuração HTTPS/local validada")
+    if settings.ai_api_key:
+        print("Credencial: presente (conteúdo oculto)")
+    elif provider.name == "llama.cpp":
+        print("Credencial: não necessária (servidor local)")
+    else:
+        print("Credencial: ausente")
+    endpoint_kind = "HTTP local" if provider.name == "llama.cpp" else "HTTPS/local"
+    print(f"Endpoint: configuração {endpoint_kind} validada")
     print(
         "Estado: configuração local válida. Este diagnóstico não testa a rede, "
-        "a validade da credencial, a disponibilidade do modelo ou custos."
+        "a disponibilidade do servidor ou do modelo."
     )
     return 0
 
