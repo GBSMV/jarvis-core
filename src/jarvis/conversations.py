@@ -91,7 +91,18 @@ class ConversationStore:
     def _initialize(self) -> None:
         with self._connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS conversation_metadata (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                )
+                """
+            )
+            version_row = connection.execute(
+                "SELECT value FROM conversation_metadata WHERE key = 'schema_version'"
+            ).fetchone()
+            version = int(version_row["value"]) if version_row else 0
             if version > CONVERSATION_SCHEMA_VERSION:
                 raise RuntimeError(
                     f"Conversation schema version {version} is newer than supported "
@@ -127,7 +138,12 @@ class ConversationStore:
                 "ON conversations(updated_at DESC)"
             )
             connection.execute(
-                f"PRAGMA user_version = {CONVERSATION_SCHEMA_VERSION}"
+                """
+                INSERT INTO conversation_metadata(key, value)
+                VALUES ('schema_version', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (str(CONVERSATION_SCHEMA_VERSION),),
             )
 
     def save_turn(
