@@ -8,6 +8,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     db_path: Path
@@ -33,9 +36,9 @@ class Settings:
             raise ValueError("JARVIS_PORT must be between 1 and 65535.")
 
         provider = os.getenv("JARVIS_AI_PROVIDER", "mock").strip().casefold()
-        if provider not in {"mock", "openai-compatible"}:
+        if provider not in {"mock", "openai-compatible", "llama.cpp"}:
             raise ValueError(
-                "JARVIS_AI_PROVIDER must be 'mock' or 'openai-compatible'."
+                "JARVIS_AI_PROVIDER must be 'mock', 'openai-compatible' or 'llama.cpp'."
             )
 
         raw_timeout = os.getenv("JARVIS_AI_TIMEOUT_SECONDS", "30")
@@ -59,18 +62,18 @@ class Settings:
         raw_base_url = os.getenv("JARVIS_AI_BASE_URL", "").strip().rstrip("/")
         raw_model = os.getenv("JARVIS_AI_MODEL", "").strip()
 
-        if provider == "openai-compatible":
-            if not raw_ai_key:
+        if provider in {"openai-compatible", "llama.cpp"}:
+            if provider == "openai-compatible" and not raw_ai_key:
                 raise ValueError(
                     "JARVIS_AI_API_KEY is required when JARVIS_AI_PROVIDER is openai-compatible."
                 )
             if not raw_model:
                 raise ValueError(
-                    "JARVIS_AI_MODEL is required when JARVIS_AI_PROVIDER is openai-compatible."
+                    "JARVIS_AI_MODEL is required for the selected HTTP provider."
                 )
             if not raw_base_url:
                 raise ValueError(
-                    "JARVIS_AI_BASE_URL is required when JARVIS_AI_PROVIDER is openai-compatible."
+                    "JARVIS_AI_BASE_URL is required for the selected HTTP provider."
                 )
 
             parsed = urlsplit(raw_base_url)
@@ -82,12 +85,14 @@ class Settings:
                 or parsed.query
                 or parsed.fragment
             ):
-                raise ValueError("JARVIS_AI_BASE_URL must be a valid HTTPS URL.")
-            if parsed.scheme == "http" and parsed.hostname not in {
-                "localhost",
-                "127.0.0.1",
-                "::1",
-            }:
+                raise ValueError("JARVIS_AI_BASE_URL must be a valid HTTP(S) URL.")
+
+            if provider == "llama.cpp":
+                if parsed.scheme != "http" or parsed.hostname.casefold() not in _LOCAL_HOSTS:
+                    raise ValueError(
+                        "The llama.cpp provider is local-only; use HTTP with localhost, 127.0.0.1 or ::1."
+                    )
+            elif parsed.scheme == "http" and parsed.hostname.casefold() not in _LOCAL_HOSTS:
                 raise ValueError(
                     "HTTP is allowed only for localhost; use HTTPS for remote providers."
                 )

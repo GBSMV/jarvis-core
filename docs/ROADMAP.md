@@ -27,6 +27,7 @@ Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md) e [plano 
 ## v0.3 — Conversa com modelo real (em andamento)
 
 - [x] Integrar adaptador HTTP substituível para serviços compatíveis com Chat Completions.
+- [x] Adicionar adaptador local llama.cpp sem exigir chave de API e limitado a loopback.
 - [x] Manter o MockProvider como padrão e como opção de teste sem rede.
 - [x] Ler credenciais e parâmetros apenas de variáveis de ambiente.
 - [x] Validar HTTPS remoto, timeout, limite de tokens e erros sem expor credenciais.
@@ -36,7 +37,7 @@ Referência: [arquitetura da memória pessoal](MEMORY_ARCHITECTURE.md) e [plano 
 - [x] Expor API para listar, consultar e excluir conversas.
 - [x] Adicionar comandos de terminal para visualizar e retomar conversas.
 - [ ] Validar uma conexão real apenas após escolher serviço compatível com termos, idade, região, privacidade e orçamento.
-- [ ] Medir latência e qualidade sem assumir que o uso remoto é gratuito.
+- [ ] Medir latência, consumo de RAM, temperatura e qualidade do modelo no Android A30.
 
 ## v0.4 — Pesquisa online e conhecimento externo (próxima etapa)
 

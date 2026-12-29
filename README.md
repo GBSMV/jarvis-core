@@ -4,7 +4,7 @@ Assistente pessoal modular em desenvolvimento. O projeto está avançando por et
 
 ## Estado atual — v0.3.0 (em desenvolvimento)
 
-Inclui núcleo Python, memória pessoal estruturada em SQLite, histórico persistente de conversas, CLI, API WSGI local e um adaptador HTTP configurável para provedores compatíveis com o formato Chat Completions. O modo simulado continua sendo o padrão; o adaptador remoto só é ativado quando suas configurações são fornecidas explicitamente. A integração usa a biblioteca padrão do Python e não adiciona dependências de execução.
+Inclui núcleo Python, memória pessoal estruturada em SQLite, histórico persistente de conversas, CLI, API WSGI local e um adaptador HTTP configurável para provedores compatíveis com o formato Chat Completions. O modo simulado continua sendo o padrão; o adaptador remoto e o adaptador local llama.cpp só são ativados quando suas configurações são fornecidas explicitamente. A integração usa a biblioteca padrão do Python e não adiciona dependências de execução.
 
 **Ainda não inclui:** pesquisa na internet, base de conhecimento externo, voz, palavra de ativação, notificações, tarefas em segundo plano, controle de dispositivos ou autonomia para executar ações externas.
 
@@ -108,7 +108,7 @@ As configurações são lidas de variáveis de ambiente. O projeto não carrega 
 | JARVIS_HOST | 127.0.0.1 | Endereço local da API |
 | JARVIS_PORT | 8000 | Porta HTTP |
 | JARVIS_API_KEY | vazio | Quando definida, exige X-API-Key em todas as rotas, exceto /health |
-| JARVIS_AI_PROVIDER | mock | mock ou openai-compatible |
+| JARVIS_AI_PROVIDER | mock | mock, openai-compatible ou llama.cpp (local-only) |
 | JARVIS_AI_BASE_URL | vazio | URL-base do serviço compatível (HTTPS remoto; HTTP apenas em localhost) |
 | JARVIS_AI_MODEL | vazio | Identificador do modelo |
 | JARVIS_AI_API_KEY | vazio | Credencial do serviço; não salve no Git, banco ou logs |
@@ -152,6 +152,7 @@ O repositório deve permanecer sem chaves de API e outros segredos. Configure cr
 ## Documentação
 
 - [Configuração e diagnóstico no Termux](docs/TERMUX_SETUP.md)
+- [IA local no Galaxy A30 com llama.cpp](docs/LOCAL_AI_A30.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
 - [Arquitetura da memória inteligente](docs/MEMORY_ARCHITECTURE.md)
 - [Arquitetura de pesquisa e base de conhecimento (proposta)](docs/RESEARCH_ARCHITECTURE.md)
