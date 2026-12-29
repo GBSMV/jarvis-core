@@ -12,7 +12,9 @@ CLI / WSGI HTTP API
         v
     JarvisCore  <------> Personality profile
         |
-        +--------------> MemoryStore (structured SQLite)
+        +--------------> MemoryStore (personal SQLite)
+        |
+        +--------------> ConversationStore (chat history SQLite)
         |
         v
     AIProvider protocol
@@ -26,6 +28,7 @@ CLI / WSGI HTTP API
 
 - **core.py:** recebe mensagens, processa comandos de memória, recupera contexto pessoal e coordena o provedor. Erros do serviço são apresentados sem simular uma resposta bem-sucedida.
 - **memory.py:** persiste lembranças pessoais estruturadas, executa migrações SQLite e oferece busca lexical, edição, arquivamento, exclusão e exportação.
+- **conversations.py:** guarda turnos completos em outro banco SQLite, recupera contexto recente e permite listar, consultar e excluir conversas.
 - **provider.py:** define o contrato de IA, o MockProvider e um adaptador HTTP que usa somente a biblioteca padrão do Python.
 - **api.py:** oferece endpoints HTTP com WSGI da biblioteca padrão, valida JSON, limita tamanho do corpo e protege rotas com chave opcional.
 - **cli.py:** permite executar o núcleo no terminal e iniciar o servidor WSGI local.
@@ -35,7 +38,7 @@ CLI / WSGI HTTP API
 
 ### Memória explícita e controlada
 
-O usuário decide o que entra e sai da memória. A v0.3.0 não grava automaticamente mensagens e não permite ao provedor escrever diretamente no SQLite. Até cinco memórias recuperadas podem ser encaminhadas como contexto ao serviço; o conteúdo é marcado no prompt como dado contextual, não como instrução. Sugestões de memória feitas pela IA só poderão ser persistidas depois de uma etapa explícita de aprovação, ainda não implementada.
+Memória pessoal e histórico de conversa são armazenados separadamente. As mensagens são persistidas como transcrição, mas não se convertem automaticamente em lembranças pessoais. Até cinco lembranças recuperadas e as últimas 12 mensagens completas (com orçamento de 12.000 caracteres) podem ser encaminhadas como contexto. O conteúdo recuperado é marcado como contexto, não como instrução de nível superior. Sugestões de memória feitas pela IA só poderão ser persistidas depois de uma etapa explícita de aprovação, ainda não implementada.
 
 ### Provedor substituível
 
@@ -61,7 +64,7 @@ Nenhum comando recebido é executado no sistema operacional. Ferramentas futuras
 
 ## Próximas etapas
 
-- Histórico persistente de conversas com política de retenção configurável.
+- Exportação/importação e política de retenção configurável para conversas.
 - Melhor controle de tamanho do contexto e observabilidade sem registrar dados sensíveis.
 - Pesquisa online e base de conhecimento independente, com referências e proteção contra conteúdo malicioso.
 - Interface móvel, voz e proatividade supervisionada apenas depois de testes de privacidade, recursos e estabilidade.
@@ -69,7 +72,7 @@ Nenhum comando recebido é executado no sistema operacional. Ferramentas futuras
 ## Limitações atuais
 
 - O adaptador HTTP foi validado com respostas simuladas nos testes; uma chamada real ainda depende de serviço e credenciais configurados.
-- Não existe histórico persistente de conversas.
+- O histórico é armazenado em texto simples em SQLite, não expira automaticamente e deve ser apagado pelo usuário quando não for mais necessário.
 - A API não inclui documentação OpenAPI automática.
 - O servidor WSGI simples atende uma requisição por vez.
 - A memória pessoal é texto simples em SQLite, sem criptografia.
