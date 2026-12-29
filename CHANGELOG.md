@@ -4,6 +4,9 @@ Notable project changes are recorded here.
 
 ## [0.3.0] — 2026-12-29 (em desenvolvimento)
 
+- Added `jarvis doctor` for offline provider configuration checks without printing API credentials.
+- Added a supervised Android/Termux setup guide and tests for configuration diagnostics and secret redaction.
+
 - Added a dependency-free HTTP provider for services compatible with Chat Completions.
 - Kept the mock provider as the default and added environment-based provider selection.
 - Added URL validation, HTTPS requirements for remote services, request timeout and output-token limits.
