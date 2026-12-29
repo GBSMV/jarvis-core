@@ -3,6 +3,8 @@ import json
 import pytest
 
 from jarvis.config import Settings
+from jarvis.conversations import ConversationMessage
+from jarvis.memory import Memory
 from jarvis.provider import LlamaCppProvider, build_provider
 
 
@@ -92,3 +94,60 @@ def test_llama_cpp_provider_allows_optional_server_api_key(monkeypatch):
 
     assert isinstance(provider, LlamaCppProvider)
     assert provider.api_key == "local-server-secret"
+
+def test_llama_cpp_provider_bounds_context_for_low_memory_device(monkeypatch):
+    observed = {}
+
+    def fake_urlopen(request, timeout):
+        observed["payload"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse(
+            json.dumps({"choices": [{"message": {"content": "Resposta local."}}]}).encode()
+        )
+
+    monkeypatch.setattr("jarvis.provider.urlopen", fake_urlopen)
+    configure_local(monkeypatch)
+    provider = build_provider(Settings.from_env())
+    memories = [
+        Memory(
+            id=index,
+            key=f"memory-{index}",
+            value="m" * 500,
+            kind="note",
+            source="user_explicit",
+            importance=3,
+            status="active",
+            created_at="",
+            updated_at="",
+            last_accessed_at=None,
+            expires_at=None,
+        )
+        for index in range(5)
+    ]
+    history = [
+        ConversationMessage(
+            id=index,
+            conversation_id="test",
+            role="user" if index % 2 == 0 else "assistant",
+            content="h" * 500,
+            created_at="",
+        )
+        for index in range(12)
+    ]
+
+    provider.generate_reply_with_history("mensagem atual", memories, history)
+
+    messages = observed["payload"]["messages"]
+    included_history = messages[1:-1]
+    assert len(included_history) <= 6
+    assert sum(len(item["content"]) for item in included_history) <= 1200
+    assert len(json.loads(messages[-1]["content"].split("\\n\\n", 1)[0].split(":\\n", 1)[1])) <= 3
+
+
+def test_llama_cpp_provider_rejects_oversized_current_message(monkeypatch):
+    configure_local(monkeypatch)
+    provider = build_provider(Settings.from_env())
+
+    from jarvis.provider import ProviderError
+
+    with pytest.raises(ProviderError, match="mensagem é grande demais"):
+        provider.generate_reply("x" * 2401, [])
